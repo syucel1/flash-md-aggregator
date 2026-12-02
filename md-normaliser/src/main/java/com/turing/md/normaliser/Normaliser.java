@@ -5,6 +5,7 @@ import com.turing.md.common.Dates;
 import com.turing.md.common.EntryKind;
 import com.turing.md.common.InstrumentKey;
 import com.turing.md.common.InstrumentState;
+import com.turing.md.common.LiquidityAttrs;
 import com.turing.md.common.ProductType;
 import com.turing.md.common.Prices;
 import com.turing.md.common.Side;
@@ -12,9 +13,12 @@ import com.turing.md.common.SourceIds;
 import com.turing.md.common.SourceInfo;
 import com.turing.md.common.SourceState;
 import com.turing.md.common.calendar.Tenor;
+import com.turing.md.common.calendar.TenorCodes;
 import com.turing.md.common.calendar.TradeDateTracker;
 import com.turing.md.common.calendar.ValueDateCalculator;
 import com.turing.md.common.collections.Long2LongHashMap;
+import com.turing.md.common.forward.ForwardPoints;
+import com.turing.md.common.forward.OutrightMath;
 import com.turing.md.common.time.EpochClock;
 import com.turing.md.schema.EventFlags;
 import com.turing.md.schema.Header;
@@ -56,6 +60,7 @@ public final class Normaliser {
     private final MdPublisher out;
     private final EpochClock clock;
     private final ValueDateCalculator valueDates;
+    private final VenueSpotRefs spotRefs = new VenueSpotRefs();
     private final TradeDateTracker tradeDate;
     private final InstrumentCache instruments = new InstrumentCache();
     private final Long2LongHashMap lastAdapterSeq = new Long2LongHashMap(16, -1);
@@ -215,7 +220,7 @@ public final class Normaliser {
         }
         Tenor tenor;
         try {
-            tenor = Tenor.parse(tenorCode);
+            tenor = TenorCodes.parse(tenorCode, venue.tenorAliases());
         } catch (IllegalArgumentException ex) {
             stats.unknownSymbol++;
             LOG.warn("venue {}: bad tenor '{}' for {}", venue.name(), tenorCode, symbol);
@@ -234,7 +239,7 @@ public final class Normaliser {
         ProductType product = tenor.unit() == Tenor.Unit.SPOT ? ProductType.SPOT : ProductType.OUTRIGHT;
         long key = InstrumentKey.of(pair, product, valueDate);
         InstrumentCache.Entry entry = new InstrumentCache.Entry(venue.venueId(), symbol, tenorCode, pair, key,
-                config.priceScale(pair), valueDate);
+                config.priceScale(pair), valueDate, product == ProductType.SPOT ? "" : tenor.code());
         instruments.put(h, entry);
         LOG.info("venue {}: {} {} -> {}", venue.name(), symbol, tenorCode, InstrumentKey.toString(key));
         checkVenueSettlDate(entry, e);
@@ -296,6 +301,9 @@ public final class Normaliser {
         if (bestBid != Prices.NULL && bestAsk != Prices.NULL && bestBid < bestAsk) {
             referenceMid.put(inst.instrument, Prices.mid(bestBid, bestAsk));
         }
+        if (inst.spot) {
+            spotRefs.update(venue.venueId(), inst.ccyPair, bestBid, bestAsk, e.tsRecv());
+        }
         countOffMarket(snapshot.bids(), inst.instrument);
         countOffMarket(snapshot.asks(), inst.instrument);
         publish(snapshot);
@@ -335,19 +343,57 @@ public final class Normaliser {
     /**
      * A streamed ladder: each entry is one rung (side, size, price). Published as one QuoteLadder,
      * rungs sorted by size; an empty ladder means the LP pulled its prices.
+     *
+     * <p>Forwards (design doc 01 §5): rung prices always leave here as outrights. Venues that quote
+     * points only get them added to <em>their own</em> spot - the spotRef on the event if they sent
+     * one, otherwise the last spot they showed us; no spot at all and the ladder is dropped, an old
+     * one and the ladder goes out INDICATIVE. Tenor code, spotRef and top-rung points ride along.
      */
     private void publishLadder(RawMdEvent e, VenueRules venue, SourceInfo source, InstrumentCache.Entry inst, long now) {
         ladder.reset();
         fillHeader(ladder.header(), e, source, inst, now, EntryKind.QUOTE).addFlags(EventFlags.LAST_IN_BATCH);
         ladder.quoteId(quoteIdOf(e.quoteRef())).expiryNs(e.expiryNs());
+
+        long spotBid = Prices.NULL;
+        long spotAsk = Prices.NULL;
+        boolean indicative = false;
+        if (!inst.spot) {
+            if (e.hasSpotRef()) {
+                spotBid = Prices.fromDecimal(e.spotRefMantissa(), e.spotRefExponent(), inst.priceScale, RoundingMode.HALF_EVEN);
+                spotAsk = spotBid;
+            } else {
+                VenueSpotRefs.Ref ref = spotRefs.get(venue.venueId(), inst.ccyPair);
+                if (ref != null && ref.isTwoWay()) {
+                    spotBid = ref.bid;
+                    spotAsk = ref.ask;
+                    indicative = e.isPoints() && e.tsRecv() - ref.tsRecv > config.spotRefMaxAgeNanos();
+                }
+            }
+            if (e.isPoints() && Prices.isNull(spotBid)) {
+                stats.pointsWithoutSpot++;
+                return;
+            }
+        }
+
         for (int i = 0; i < e.entryCount(); i++) {
-            long px = scalePrice(e, i, inst);
-            long qty = scaleQty(e, i, venue);
-            if (px <= 0 || qty <= 0 || e.side(i) < 0 || e.side(i) > 1) {
+            if (e.side(i) < 0 || e.side(i) > 1) {
                 stats.badEntries++;
                 continue;
             }
-            LadderRungs rungs = ladder.side(Side.fromCode(e.side(i)));
+            Side side = Side.fromCode(e.side(i));
+            long px;
+            if (e.isPoints() && !inst.spot) {
+                long pts = ForwardPoints.fromPips(e.priceMantissa(i), e.priceExponent(i), inst.ccyPair, inst.priceScale);
+                px = OutrightMath.outright(side == Side.BID ? spotBid : spotAsk, pts);
+            } else {
+                px = scalePrice(e, i, inst);
+            }
+            long qty = scaleQty(e, i, venue);
+            if (px <= 0 || qty <= 0) {
+                stats.badEntries++;
+                continue;
+            }
+            LadderRungs rungs = ladder.side(side);
             if (rungs.count() == LadderRungs.MAX_RUNGS) {
                 stats.badEntries++;
                 continue;
@@ -363,8 +409,34 @@ public final class Normaliser {
         }
         sortBySize(ladder.bids());
         sortBySize(ladder.asks());
+        if (inst.spot) {
+            long b = ladder.bids().count() > 0 ? ladder.bids().price(0) : Prices.NULL;
+            long a = ladder.asks().count() > 0 ? ladder.asks().price(0) : Prices.NULL;
+            spotRefs.update(venue.venueId(), inst.ccyPair, b, a, e.tsRecv());
+        } else {
+            forwardAttributes(inst, spotBid, spotAsk);
+            stats.forwardLadders++;
+            if (e.isPoints()) {
+                stats.pointsConverted++;
+            }
+            if (indicative) {
+                ladder.header().attrs(LiquidityAttrs.withIndicative(ladder.header().attrs(), true));
+                stats.indicativeForwards++;
+            }
+        }
         stats.ladders++;
         publish(ladder);
+    }
+
+    private void forwardAttributes(InstrumentCache.Entry inst, long spotBid, long spotAsk) {
+        ladder.tenorCode(inst.tenorCode);
+        if (Prices.isNull(spotBid) || Prices.isNull(spotAsk)) {
+            return;
+        }
+        ladder.spotRef(spotBid == spotAsk ? spotBid : Prices.mid(spotBid, spotAsk));
+        long bp = ladder.bids().count() > 0 ? OutrightMath.points(ladder.bids().price(0), spotBid) : Prices.NULL;
+        long ap = ladder.asks().count() > 0 ? OutrightMath.points(ladder.asks().price(0), spotAsk) : Prices.NULL;
+        ladder.points(bp, ap);
     }
 
     private void publishQuoteCancel(RawMdEvent e, SourceInfo source, InstrumentCache.Entry inst, long now, int reason) {
@@ -532,6 +604,7 @@ public final class Normaliser {
         if (previous != 0) {
             stats.tradeDateRolls++;
             instruments.clear();
+            spotRefs.clear(); // yesterday's spot is today's TN: no use for building outrights
             LOG.info("trade date roll {} -> {}", Dates.toIsoString(previous), Dates.toIsoString(tradeDate.tradeDate()));
             roll.reset();
             roll.set(previous, tradeDate.tradeDate(), now);

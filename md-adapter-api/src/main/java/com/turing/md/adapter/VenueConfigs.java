@@ -1,6 +1,8 @@
 package com.turing.md.adapter;
 
 import com.turing.md.common.CcyPair;
+import com.turing.md.common.calendar.Tenor;
+import com.turing.md.common.calendar.TenorSet;
 import com.turing.md.common.config.ConfigException;
 import com.turing.md.common.config.ConfigNode;
 
@@ -86,14 +88,42 @@ public final class VenueConfigs {
         return m;
     }
 
-    /** {@code subscribe: [EURUSD, GBPUSD]} on the venue, spot only for now. Empty if absent. */
+    /**
+     * What a venue should stream:
+     * <pre>
+     *   subscribe: [EURUSD, GBPUSD, EURUSD.1M]   # spot, or pair.tenor for a single forward
+     *   forwards:                                # pairs x tenors, for venues that stream forwards
+     *     pairs: [EURUSD, GBPUSD]
+     *     tenors: SN, 1W, 1M, 3M                 # default: the platform's TenorSet.DEFAULT
+     * </pre>
+     * Empty if neither is set.
+     */
     public static SubscriptionSet subscriptions(ConfigNode venueNode) {
         Set<Subscription> subs = new LinkedHashSet<>();
-        for (String p : venueNode.get("subscribe").asStringList()) {
+        ConfigNode list = venueNode.get("subscribe");
+        for (String p : list.asStringList()) {
             try {
-                subs.add(Subscription.spot(p));
+                subs.add(Subscription.parse(p));
             } catch (IllegalArgumentException e) {
-                throw new ConfigException(venueNode.get("subscribe").path() + ": bad pair " + p, e);
+                throw new ConfigException(list.path() + ": bad subscription " + p + " (" + e.getMessage() + ")", e);
+            }
+        }
+        ConfigNode fwd = venueNode.get("forwards");
+        if (!fwd.isMissing()) {
+            TenorSet tenors;
+            try {
+                tenors = fwd.get("tenors").isMissing() ? TenorSet.DEFAULT : TenorSet.parse(fwd.get("tenors").asString());
+            } catch (IllegalArgumentException e) {
+                throw new ConfigException(fwd.get("tenors").path() + ": " + e.getMessage(), e);
+            }
+            for (String p : fwd.get("pairs").asStringList()) {
+                for (Tenor t : tenors.tenors()) {
+                    try {
+                        subs.add(Subscription.forward(p, t.code()));
+                    } catch (IllegalArgumentException e) {
+                        throw new ConfigException(fwd.get("pairs").path() + ": bad pair " + p, e);
+                    }
+                }
             }
         }
         return SubscriptionSet.of(subs);

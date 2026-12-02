@@ -18,8 +18,12 @@ final class InstrumentCache {
         final long instrument;
         final int priceScale;
         final int valueDate;
+        /** our code for the resolved tenor ("1M", "SN", "BROKEN"), "" for spot */
+        final String tenorCode;
+        final boolean spot;
 
-        Entry(int venueId, String symbol, String tenor, int ccyPair, long instrument, int priceScale, int valueDate) {
+        Entry(int venueId, String symbol, String tenor, int ccyPair, long instrument, int priceScale, int valueDate,
+              String tenorCode) {
             this.venueId = venueId;
             this.symbol = symbol;
             this.tenor = tenor;
@@ -27,6 +31,8 @@ final class InstrumentCache {
             this.instrument = instrument;
             this.priceScale = priceScale;
             this.valueDate = valueDate;
+            this.tenorCode = tenorCode;
+            this.spot = tenorCode.isEmpty();
         }
 
         boolean matches(int venue, CharSequence sym, CharSequence ten) {

@@ -363,18 +363,30 @@ public final class EngineShard {
     }
 
     private void onTradeDateRoll(TradeDateRoll r) {
-        // outrights for dates before the new trade date are gone; spot re-keys lazily (see sourceBook)
+        // spot re-keys lazily (see sourceBook). Outrights: past dates always go; with CLEAR every
+        // outright goes, because the tenor streams behind them now point at other dates.
+        boolean clearAll = config.outrightRoll() == OutrightRoll.CLEAR;
         int n = sortedKeys();
         for (int i = 0; i < n; i++) {
             long key = keyScratch[i];
-            if (InstrumentKey.valueDate(key) < r.tradeDate()) {
-                AggregatedBook ab = books.get(key);
-                while (ab.sourceCount() > 0) {
-                    ab.remove(ab.source(0).sourceId());
-                }
-                ab.stateChanged = true;
-                markDirty(ab, 0, 0, now);
+            boolean expired = InstrumentKey.valueDate(key) < r.tradeDate();
+            boolean outright = InstrumentKey.product(key) == ProductType.OUTRIGHT;
+            if (!expired && !(clearAll && outright)) {
+                continue;
+            }
+            AggregatedBook ab = books.get(key);
+            if (ab.sourceCount() == 0) {
+                continue;
+            }
+            while (ab.sourceCount() > 0) {
+                ab.remove(ab.source(0).sourceId());
+            }
+            ab.stateChanged = true;
+            markDirty(ab, 0, 0, now);
+            if (expired) {
                 stats.expiredInstruments++;
+            } else {
+                stats.rolledOutrights++;
             }
         }
     }

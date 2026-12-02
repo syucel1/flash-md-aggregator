@@ -54,6 +54,11 @@ public final class RawMdEvent implements MdMessage {
     private int statusCode;
     /** v2: venue quote validity (epoch ns), 0 = none. */
     private long expiryNs;
+    // v3: forwards
+    private byte priceKind = PRICE_OUTRIGHT;
+    private boolean hasSpotRef;
+    private long spotRefMantissa;
+    private byte spotRefExponent;
 
     // entry group
     private int entryCount;
@@ -73,8 +78,12 @@ public final class RawMdEvent implements MdMessage {
 
     @Override
     public int schemaVersion() {
-        return 2;
+        return 3;
     }
+
+    /** What entry prices are: outright prices, or forward points in pips (design doc 01 §5). */
+    public static final byte PRICE_OUTRIGHT = 0;
+    public static final byte PRICE_POINTS = 1;
 
     /** Appends an entry. Side: 0 bid, 1 ask. Action: 0 new, 1 change, 2 delete (FIX 279). */
     public RawMdEvent addEntry(int act, int sd, long id, long pxMantissa, int pxExponent, long szMantissa, int szExponent, int pos) {
@@ -136,6 +145,10 @@ public final class RawMdEvent implements MdMessage {
             out.writeInt(position[i]);
         }
         out.writeLong(expiryNs);
+        out.writeByte(priceKind);
+        out.writeByte(hasSpotRef ? 1 : 0);
+        out.writeLong(spotRefMantissa);
+        out.writeByte(spotRefExponent);
     }
 
     @Override
@@ -174,6 +187,17 @@ public final class RawMdEvent implements MdMessage {
         }
         entryCount = n;
         expiryNs = version >= 2 && in.remaining() >= 8 ? in.readLong() : 0;
+        if (version >= 3 && in.remaining() >= 11) {
+            priceKind = in.readByte();
+            hasSpotRef = in.readByte() != 0;
+            spotRefMantissa = in.readLong();
+            spotRefExponent = in.readByte();
+        } else {
+            priceKind = PRICE_OUTRIGHT;
+            hasSpotRef = false;
+            spotRefMantissa = 0;
+            spotRefExponent = 0;
+        }
         long left = in.remaining();
         if (left > 0) {
             in.skip(left);
@@ -197,6 +221,10 @@ public final class RawMdEvent implements MdMessage {
         statusCode = 0;
         expiryNs = 0;
         entryCount = 0;
+        priceKind = PRICE_OUTRIGHT;
+        hasSpotRef = false;
+        spotRefMantissa = 0;
+        spotRefExponent = 0;
     }
 
     // ---- accessors (fluent setters return this so adapters can fill in one expression)
@@ -326,6 +354,43 @@ public final class RawMdEvent implements MdMessage {
 
     public RawMdEvent statusCode(int v) {
         statusCode = v;
+        return this;
+    }
+
+    public byte priceKind() {
+        return priceKind;
+    }
+
+    /** Entries are forward points in pips, not outright prices. */
+    public boolean isPoints() {
+        return priceKind == PRICE_POINTS;
+    }
+
+    public RawMdEvent priceKind(byte v) {
+        if (v != PRICE_OUTRIGHT && v != PRICE_POINTS) {
+            throw new IllegalArgumentException("price kind " + v);
+        }
+        priceKind = v;
+        return this;
+    }
+
+    /** The spot rate the venue built (or would build) the outright from, if it sent one. */
+    public boolean hasSpotRef() {
+        return hasSpotRef;
+    }
+
+    public long spotRefMantissa() {
+        return spotRefMantissa;
+    }
+
+    public int spotRefExponent() {
+        return spotRefExponent;
+    }
+
+    public RawMdEvent spotRef(long mantissa, int exponent) {
+        hasSpotRef = true;
+        spotRefMantissa = mantissa;
+        spotRefExponent = (byte) exponent;
         return this;
     }
 

@@ -47,6 +47,7 @@ final class Fixtures {
             q.quoteId(123456789L).expiryNs(1_796_216_001_000_000_000L);
             q.bids().add(1_000_000, 1_053_110).add(5_000_000, 1_053_100);
             q.asks().add(1_000_000, 1_053_150).add(5_000_000, 1_053_160).add(10_000_000, 1_053_180);
+            q.tenorCode("1M").spotRef(1_051_900).points(1_210, 1_250);
         } else if (m instanceof QuoteCancel c) {
             c.quoteId(55).reason(QuoteCancel.REASON_EXPIRED);
         } else if (m instanceof SourceStatus s) {
@@ -58,7 +59,7 @@ final class Fixtures {
         } else if (m instanceof RawMdEvent r) {
             r.venueId(3).adapterSeq(9).venueSeq(140).tsVenue(1).tsRecv(2).flags(1).kind(RawMdEvent.Kind.INCREMENTAL)
                     .symbol("EUR/USD").tenor("SP").lpName("BankA").quoteRef("Q-1-abc").settlDate(20261204).statusCode(0)
-                    .expiryNs(1_796_216_001_000_000_000L);
+                    .expiryNs(1_796_216_001_000_000_000L).priceKind(RawMdEvent.PRICE_POINTS).spotRef(105190, -5);
             r.addEntry(0, 0, 1_05312, 105312, -5, 2, 6, 0).addEntry(2, 1, 7_001, 105313, -5, 15, 5, 1);
         } else if (m instanceof RawSessionEvent r) {
             r.venueId(3).adapterSeq(10).tsRecv(5).type(RawSessionEvent.Type.GAP_DETECTED).lpName("").text("expected 104 got 105");

@@ -95,11 +95,13 @@ normaliser:
   heartbeatIntervalMs: 100
   offMarketBps: 100
   priceScales: {USDJPY: 4}
+  spotRefMaxAgeMs: 2000      # points-only forwards built on an older venue spot go out INDICATIVE
 
 engine:
   maxDepth: 20
   snapshotIntervalMs: 1000
   crossAlertMs: 500
+  outrightRoll: CLEAR        # empty outright books at the 17:00 NY roll; EXPIRED_ONLY keeps future dates
   ranking: firm, priority, fresh, size
   duplicates:
     default: MAX

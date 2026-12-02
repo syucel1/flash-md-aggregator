@@ -25,6 +25,7 @@ public final class EngineConfig {
     private EpochClock wallClock;
     private DuplicatePolicy defaultDuplicatePolicy = DuplicatePolicy.MAX;
     private long crossAlertNanos = 500_000_000L;
+    private OutrightRoll outrightRoll = OutrightRoll.CLEAR;
     private EngineListener listener = EngineListener.NONE;
     private final Map<Integer, DuplicatePolicy> duplicatePolicies = new HashMap<>();
     private final Map<Integer, Integer> preferredVenue = new HashMap<>();
@@ -67,6 +68,15 @@ public final class EngineConfig {
     public EngineConfig crossAlertMillis(long ms) {
         this.crossAlertNanos = ms * 1_000_000L;
         return this;
+    }
+
+    public EngineConfig outrightRoll(OutrightRoll r) {
+        this.outrightRoll = r;
+        return this;
+    }
+
+    public OutrightRoll outrightRoll() {
+        return outrightRoll;
     }
 
     public EngineConfig listener(EngineListener l) {

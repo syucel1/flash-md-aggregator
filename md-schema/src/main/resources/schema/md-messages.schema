@@ -24,7 +24,7 @@ struct Header
     u8    attrs             # LiquidityAttrs
 
 # ----------------------------------------------------------------------------- raw.<venue>
-message RawMdEvent id=10 version=2
+message RawMdEvent id=10 version=3
     u16 venueId, i64 adapterSeq, i64 venueSeq, i64 tsVenue, i64 tsRecv, u16 flags
     u8 kind                 # SNAPSHOT, INCREMENTAL, QUOTE, QUOTE_CANCEL, SECURITY_STATUS
     ascii symbol, ascii tenor, ascii lpName, ascii quoteRef
@@ -33,6 +33,8 @@ message RawMdEvent id=10 version=2
         u8 action, u8 side, i64 entryId, i64 priceMantissa, i8 priceExponent,
         i64 sizeMantissa, i8 sizeExponent, i32 position
     i64 expiryNs            # v2: quote validity, 0 = none
+    u8 priceKind            # v3: 0 outright prices, 1 forward points in pips
+    u8 hasSpotRef, i64 spotRefMantissa, i8 spotRefExponent   # v3: venue's spot for the forward
 
 message RawSessionEvent id=11 version=1
     u16 venueId, i64 adapterSeq, i64 tsRecv, u8 type, ascii lpName, ascii text
@@ -47,11 +49,13 @@ message BookDelta id=21 version=1
     Header
     u8 action, u8 side, i64 entryId, i64 price, i64 qty
 
-message QuoteLadder id=22 version=1
+message QuoteLadder id=22 version=2
     Header
     i64 quoteId, i64 expiryNs
     group bids u8 : i64 size, i64 price
     group asks u8 : i64 size, i64 price
+    ascii tenorCode         # v2: forwards, "" for spot
+    i64 spotRef, i64 bidPoints, i64 askPoints   # v2: NULL (i64 min) when unknown
 
 message QuoteCancel id=23 version=1
     Header

@@ -16,6 +16,7 @@ public final class EngineStats {
     long spotRekeys;
     long staleTransitions;
     long expiredInstruments;
+    long rolledOutrights;
 
     public long events() {
         return events;
@@ -67,6 +68,11 @@ public final class EngineStats {
 
     public long expiredInstruments() {
         return expiredInstruments;
+    }
+
+    /** Outright books emptied at a trade date roll (OutrightRoll.CLEAR). */
+    public long rolledOutrights() {
+        return rolledOutrights;
     }
 
     @Override

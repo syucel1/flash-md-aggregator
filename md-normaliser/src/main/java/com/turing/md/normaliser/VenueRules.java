@@ -4,6 +4,7 @@ import com.turing.md.adapter.SymbolMapper;
 import com.turing.md.common.SourceIds;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -18,6 +19,7 @@ public final class VenueRules {
     private final SymbolMapper symbols;
     private final long sizeMultiplier;
     private final Map<String, Integer> sourceByLp = new HashMap<>();
+    private final Map<String, String> tenorAliases = new HashMap<>();
 
     /**
      * @param sizeMultiplier venue sizes times this = base currency units (1 for most FIX venues,
@@ -40,6 +42,16 @@ public final class VenueRules {
         }
         sourceByLp.put(lpName, sourceId);
         return this;
+    }
+
+    /** Venue tenor code that means one of ours, e.g. "1MO" -&gt; "1M". Keys are upper case. */
+    public VenueRules tenorAlias(String venueCode, String ourCode) {
+        tenorAliases.put(venueCode.trim().toUpperCase(Locale.ROOT), ourCode.trim());
+        return this;
+    }
+
+    public Map<String, String> tenorAliases() {
+        return tenorAliases;
     }
 
     public int venueId() {

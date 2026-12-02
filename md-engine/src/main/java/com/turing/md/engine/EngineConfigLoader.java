@@ -9,6 +9,7 @@ import com.turing.md.engine.ranking.DefaultRanking;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -19,6 +20,7 @@ import java.util.Set;
  *   maxDepth: 20
  *   snapshotIntervalMs: 1000
  *   crossAlertMs: 500
+ *   outrightRoll: CLEAR         # or EXPIRED_ONLY, see OutrightRoll
  *   ranking: firm, priority, fresh, size
  *   duplicates:
  *     default: MAX
@@ -84,6 +86,12 @@ public final class EngineConfigLoader {
         c.maxDepth(e.get("maxDepth").asInt(20))
                 .snapshotIntervalMillis(e.get("snapshotIntervalMs").asLong(1_000))
                 .crossAlertMillis(e.get("crossAlertMs").asLong(500));
+        String roll = e.get("outrightRoll").asString("CLEAR");
+        try {
+            c.outrightRoll(OutrightRoll.valueOf(roll.trim().toUpperCase(Locale.ROOT)));
+        } catch (IllegalArgumentException ex) {
+            throw new ConfigException(e.get("outrightRoll").path() + ": expected CLEAR or EXPIRED_ONLY, got " + roll, ex);
+        }
         String ranking = e.get("ranking").asString("");
         try {
             c.ranking(ranking.isBlank() ? new DefaultRanking() : CriteriaRanking.parse(ranking));

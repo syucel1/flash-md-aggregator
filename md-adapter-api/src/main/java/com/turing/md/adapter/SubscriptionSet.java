@@ -1,5 +1,6 @@
 package com.turing.md.adapter;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -19,8 +20,9 @@ public final class SubscriptionSet {
         return new SubscriptionSet(Collections.unmodifiableSet(new LinkedHashSet<>(subs)));
     }
 
+    /** Keeps the given order; duplicates (e.g. "1M" and "M1") collapse into one. */
     public static SubscriptionSet of(Subscription... subs) {
-        return of(Set.of(subs));
+        return of(new LinkedHashSet<>(Arrays.asList(subs)));
     }
 
     public static SubscriptionSet empty() {
@@ -39,6 +41,28 @@ public final class SubscriptionSet {
     public Set<Subscription> minus(SubscriptionSet other) {
         Set<Subscription> out = new LinkedHashSet<>(subs);
         out.removeAll(other.subs);
+        return out;
+    }
+
+    /** Spot subscriptions only. */
+    public Set<Subscription> spot() {
+        Set<Subscription> out = new LinkedHashSet<>();
+        for (Subscription s : all()) {
+            if (s.isSpot()) {
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
+    /** Forward (outright) subscriptions only. */
+    public Set<Subscription> forwards() {
+        Set<Subscription> out = new LinkedHashSet<>();
+        for (Subscription s : all()) {
+            if (!s.isSpot()) {
+                out.add(s);
+            }
+        }
         return out;
     }
 

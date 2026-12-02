@@ -3,6 +3,7 @@ package com.turing.md.normaliser;
 import com.turing.md.adapter.SymbolMapper;
 import com.turing.md.common.CcyPair;
 import com.turing.md.common.calendar.HolidayCalendars;
+import com.turing.md.common.calendar.TenorCodes;
 import com.turing.md.common.calendar.TradeDateClock;
 import com.turing.md.common.config.ConfigException;
 import com.turing.md.common.config.ConfigNode;
@@ -24,10 +25,12 @@ import java.util.Map;
  *     sizeMultiplier: 1
  *     symbols:                    # explicit mappings where the venue is creative
  *       "EURUSD.SPOT": EURUSD
+ *     tenorAliases: {1MO: 1M}     # venue tenor codes we don't read natively
  * normaliser:
  *   heartbeatIntervalMs: 100
  *   offMarketBps: 100
  *   priceScales: {USDJPY: 4}
+ *   spotRefMaxAgeMs: 2000         # points-only forwards against an older venue spot are INDICATIVE
  * </pre>
  */
 public final class NormaliserConfigLoader {
@@ -49,6 +52,14 @@ public final class NormaliserConfigLoader {
                 symbols.map(m.getKey(), parsePair(n.get("symbols").get(m.getKey()), m.getValue()), false);
             }
             VenueRules rules = new VenueRules(v.id(), v.name(), symbols, n.get("sizeMultiplier").asLong(1));
+            for (Map.Entry<String, String> a : n.get("tenorAliases").asStringMap().entrySet()) {
+                try {
+                    TenorCodes.parse(a.getValue());
+                } catch (IllegalArgumentException e) {
+                    throw new ConfigException(n.get("tenorAliases").get(a.getKey()).path() + ": " + e.getMessage(), e);
+                }
+                rules.tenorAlias(a.getKey(), a.getValue());
+            }
             for (SourcesConfig.SourceEntry s : v.sources()) {
                 if (!s.lpName().isEmpty()) {
                     rules.lp(s.lpName(), s.info().sourceId());
@@ -57,7 +68,8 @@ public final class NormaliserConfigLoader {
             cfg.venue(rules);
         }
         ConfigNode n = root.get("normaliser");
-        cfg.heartbeatIntervalMillis(n.get("heartbeatIntervalMs").asLong(100)).offMarketBps(n.get("offMarketBps").asInt(100));
+        cfg.heartbeatIntervalMillis(n.get("heartbeatIntervalMs").asLong(100)).offMarketBps(n.get("offMarketBps").asInt(100))
+                .spotRefMaxAgeMillis(n.get("spotRefMaxAgeMs").asLong(2_000));
         for (Map.Entry<String, String> e : n.get("priceScales").asStringMap().entrySet()) {
             ConfigNode at = n.get("priceScales").get(e.getKey());
             try {

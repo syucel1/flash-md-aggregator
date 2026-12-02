@@ -3,6 +3,7 @@ package com.turing.md.schema;
 import com.turing.md.common.BookAction;
 import com.turing.md.common.InstrumentState;
 import com.turing.md.common.LiquidityAttrs;
+import com.turing.md.common.Prices;
 import com.turing.md.common.Side;
 import com.turing.md.common.SourceState;
 import com.turing.md.schema.aggregated.AggBookUpdate;
@@ -66,6 +67,9 @@ class RoundTripTest {
         assertEquals(3, q.asks().count());
         assertEquals(10_000_000, q.asks().maxSize());
         assertEquals(1_053_180, q.asks().price(2));
+        assertEquals("1M", q.tenorCode().toString());
+        assertEquals(1_051_900, q.spotRef());
+        assertEquals(1_250, q.askPoints());
 
         SourceStatus st = (SourceStatus) roundTrip(MessageTypes.SOURCE_STATUS);
         assertEquals(SourceState.RECOVERING, st.state());
@@ -78,6 +82,10 @@ class RoundTripTest {
         assertEquals(-5, r.priceExponent(1));
         assertEquals(15, r.sizeMantissa(1));
         assertEquals(1_796_216_001_000_000_000L, r.expiryNs());
+        assertTrue(r.isPoints());
+        assertTrue(r.hasSpotRef());
+        assertEquals(105190, r.spotRefMantissa());
+        assertEquals(-5, r.spotRefExponent());
 
         AggBookUpdate a = (AggBookUpdate) roundTrip(MessageTypes.AGG_BOOK_UPDATE);
         assertEquals(1, a.bids().levelCount());
@@ -113,13 +121,48 @@ class RoundTripTest {
         ByteArrayBuffer b = new ByteArrayBuffer();
         v2.encode(b);
         byte[] bytes = b.toByteArray();
-        // what a v1 writer produced: version byte 1 and no trailing expiry
-        byte[] v1 = Arrays.copyOf(bytes, bytes.length - 8);
+        // what a v1 writer produced: version byte 1, no trailing expiry (8) and no v3 forward fields (11)
+        byte[] v1 = Arrays.copyOf(bytes, bytes.length - 8 - 11);
         v1[0] = 1;
         RawMdEvent read = new RawMdEvent();
         read.decode(ByteArrayBuffer.wrap(v1));
         assertEquals(0, read.expiryNs());
         assertEquals("EUR/USD", read.symbol().toString());
+        assertTrue(!read.isPoints() && !read.hasSpotRef());
+    }
+
+    @Test
+    void rawEventV2ReadsAsOutrightWithoutSpotRef() {
+        RawMdEvent v3 = new RawMdEvent();
+        Fixtures.fill(v3);
+        ByteArrayBuffer b = new ByteArrayBuffer();
+        v3.encode(b);
+        byte[] bytes = b.toByteArray();
+        byte[] v2 = Arrays.copyOf(bytes, bytes.length - 11);
+        v2[0] = 2;
+        RawMdEvent read = new RawMdEvent();
+        read.decode(ByteArrayBuffer.wrap(v2));
+        assertEquals(1_796_216_001_000_000_000L, read.expiryNs());
+        assertEquals(RawMdEvent.PRICE_OUTRIGHT, read.priceKind());
+        assertTrue(!read.hasSpotRef());
+    }
+
+    @Test
+    void quoteLadderV1HasNoForwardAttributes() {
+        QuoteLadder v2 = new QuoteLadder();
+        Fixtures.fill(v2);
+        ByteArrayBuffer b = new ByteArrayBuffer();
+        v2.encode(b);
+        byte[] bytes = b.toByteArray();
+        // v2 appended: tenorCode "1M" (u16 length + 2 chars) and three longs
+        byte[] v1 = Arrays.copyOf(bytes, bytes.length - (2 + 2) - 3 * 8);
+        v1[0] = 1;
+        QuoteLadder read = new QuoteLadder();
+        read.decode(ByteArrayBuffer.wrap(v1));
+        assertEquals(3, read.asks().count());
+        assertEquals(0, read.tenorCode().length());
+        assertEquals(Prices.NULL, read.spotRef());
+        assertEquals(Prices.NULL, read.bidPoints());
     }
 
     @Test

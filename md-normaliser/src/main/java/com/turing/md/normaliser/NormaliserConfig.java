@@ -21,6 +21,7 @@ public final class NormaliserConfig {
     private final Map<Integer, Integer> priceScaleOverrides = new HashMap<>();
     private long heartbeatIntervalNanos = 100_000_000L;
     private int offMarketBps = 100;
+    private long spotRefMaxAgeNanos = 2_000_000_000L;
 
     public NormaliserConfig(SourceRegistry sources, HolidayCalendars calendars, TradeDateClock tradeDateClock) {
         this.sources = sources;
@@ -50,6 +51,22 @@ public final class NormaliserConfig {
     public NormaliserConfig offMarketBps(int bps) {
         this.offMarketBps = bps;
         return this;
+    }
+
+    /**
+     * A venue spot older than this still converts its points-only forwards, but the result is
+     * flagged INDICATIVE (design doc 01 §5).
+     */
+    public NormaliserConfig spotRefMaxAgeMillis(long ms) {
+        if (ms <= 0) {
+            throw new IllegalArgumentException("spotRefMaxAgeMs must be > 0");
+        }
+        this.spotRefMaxAgeNanos = ms * 1_000_000L;
+        return this;
+    }
+
+    public long spotRefMaxAgeNanos() {
+        return spotRefMaxAgeNanos;
     }
 
     public SourceRegistry sources() {
