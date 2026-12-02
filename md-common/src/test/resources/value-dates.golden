@@ -1,0 +1,24 @@
+# Golden value dates, checked by hand against the bundled 2026-2027 sample calendars.
+# pair    trade      tenor  expected   why
+EURUSD    20261202   SP     20261204   plain T+2
+EURUSD    20261203   SP     20261207   over the weekend
+EURUSD    20261124   SP     20261127   T+2 is US Thanksgiving -> roll
+EURUSD    20261125   SP     20261127   T+1 is US Thanksgiving: does not count for a USD pair
+GBPUSD    20261224   SP     20261230   Christmas + Boxing Day substitute (GBP) on T+1 count
+USDCAD    20260630   SP     20260702   T+1 pair, Canada Day
+USDCAD    20261202   SP     20261203   T+1 pair, plain
+EURGBP    20260522   SP     20260527   cross: T+1 (May 25) is a GBP holiday
+EURGBP    20261124   SP     20261127   cross: spot cannot be a USD holiday either
+EURCHF    20261231   SP     20270105   Jan 1 + Berchtoldstag (CHF) on T+1
+EURUSD    20261202   ON     20261202
+EURUSD    20261202   TN     20261203
+EURUSD    20261202   SN     20261207
+EURUSD    20261202   1W     20261211
+EURUSD    20261202   2W     20261218
+EURUSD    20261202   1M     20270104
+EURUSD    20261202   3M     20270304
+EURUSD    20261202   1Y     20271206   Dec 4 2027 is a Saturday -> following
+EURUSD    20270127   1M     20270226   spot Jan 29 is last good day of Jan -> end-end
+EURUSD    20270127   2M     20270331   end-end; plain following would give Mar 30 (Easter Monday 29th)
+EURUSD    20261228   1M     20270129   modified following: Jan 30 is Sat, Feb 1 is next month -> preceding
+GBPUSD    20261222   SN     20261229   spot Dec 24, SN skips Christmas + substitute Boxing Day

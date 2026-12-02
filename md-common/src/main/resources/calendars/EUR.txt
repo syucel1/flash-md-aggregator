@@ -1,0 +1,13 @@
+# EUR (TARGET2) closing days. SAMPLE DATA for 2026-2027, see USD.txt.
+2026-01-01
+2026-04-03  # Good Friday
+2026-04-06  # Easter Monday
+2026-05-01
+2026-12-25
+2026-12-26
+2027-01-01
+2027-03-26  # Good Friday
+2027-03-29  # Easter Monday
+2027-05-01
+2027-12-25
+2027-12-26
