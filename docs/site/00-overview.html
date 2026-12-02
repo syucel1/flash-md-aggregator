@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00: Overview and scope</title>
+<style>:root { --fg:#1d2230; --muted:#5b6475; --line:#d9dde5; --accent:#1f5fa8; --bg-soft:#f5f7fa; }
+* { box-sizing: border-box; }
+body { margin:0; font-family:"Segoe UI",Helvetica,Arial,sans-serif; color:var(--fg); line-height:1.6; font-size:15px; }
+.sidebar { position:fixed; top:0; left:0; bottom:0; width:260px; overflow-y:auto; padding:20px 16px; background:var(--bg-soft); border-right:1px solid var(--line); font-size:14px; }
+.sidebar .brand { display:block; font-weight:600; color:var(--fg); text-decoration:none; margin-bottom:14px; }
+.sidebar ul { list-style:none; padding:0; margin:0; }
+.sidebar li a { display:block; padding:5px 8px; border-radius:4px; color:var(--muted); text-decoration:none; }
+.sidebar li a:hover { background:#e8ecf2; color:var(--fg); }
+.sidebar li a.current { background:#e1e9f5; color:var(--accent); font-weight:600; }
+.content { margin-left:260px; max-width:980px; padding:28px 44px 60px; }
+.print-doc .content { margin-left:0; max-width:none; padding:0; }
+h1 { font-size:28px; border-bottom:2px solid var(--line); padding-bottom:8px; margin-top:0; }
+h2 { font-size:21px; margin-top:34px; border-bottom:1px solid var(--line); padding-bottom:4px; }
+h3 { font-size:17px; margin-top:24px; }
+a { color:var(--accent); }
+code { font-family:Consolas,"Cascadia Mono",Menlo,monospace; font-size:13px; background:var(--bg-soft); padding:1px 4px; border-radius:3px; }
+pre { background:var(--bg-soft); border:1px solid var(--line); border-radius:6px; padding:12px 14px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:12.5px; }
+table { border-collapse:collapse; width:100%; margin:14px 0; font-size:13.5px; }
+th, td { border:1px solid var(--line); padding:6px 9px; text-align:left; vertical-align:top; }
+th { background:var(--bg-soft); }
+blockquote { margin:14px 0; padding:8px 14px; border-left:4px solid var(--accent); background:#eef3fa; color:#26354d; }
+blockquote p { margin:4px 0; }
+div.mermaid { text-align:center; margin:18px 0; }
+div.mermaid svg { max-width:100%; height:auto; }
+footer { margin-top:50px; font-size:12px; color:var(--muted); border-top:1px solid var(--line); padding-top:10px; }
+.cover { height:85vh; display:flex; flex-direction:column; justify-content:center; }
+.cover h1 { font-size:40px; border:none; }
+.cover .subtitle { font-size:22px; color:var(--muted); margin:0; }
+.cover .meta { margin-top:24px; color:var(--muted); }
+@media print {
+  body { font-size:11pt; }
+  .sidebar, footer { display:none; }
+  .content { margin:0; padding:0; max-width:none; }
+  .cover, .toc, .chapter { page-break-after:always; }
+  h1, h2, h3 { page-break-after:avoid; }
+  pre, table, div.mermaid, blockquote { page-break-inside:avoid; }
+  a { color:inherit; text-decoration:none; }
+}
+</style></head>
+<body><nav class="sidebar"><a class="brand" href="index.html">Turing MD Aggregator</a><ul><li><a href="00-overview.html" class="current">00: Overview and scope</a></li></ul></nav><main class="content"><h1 id="00-overview-and-scope">00: Overview and scope</h1>
+<blockquote>
+<p><strong>Status:</strong> Draft v0.1 · <strong>Scope of this
+document:</strong> why the component exists, what it does and does not
+do, who consumes it, and the shape of the solution. Later documents go
+into the detail.</p>
+</blockquote>
+<h2 id="1-context">1. Context</h2>
+<p>Turing is an electronic FX trading platform. Its first component is
+the <strong>market data aggregator (MDA)</strong>. It holds the
+platform's single, consistent view of the external market. Everything
+built later (pricing, smart order routing, algos, TCA) depends on this
+view.</p>
+<p>The platform has accounts with several liquidity venues, which reach
+us through different protocols:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Venue type</th>
+<th>Examples</th>
+<th>Typical protocol</th>
+<th>Liquidity style</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Multi-dealer ECN / central limit order book</td>
+<td>LSEG Matching, Cboe FX, LMAX, EBS Market</td>
+<td>FIX 4.4 / ITCH / proprietary binary</td>
+<td>Sweepable, mostly firm</td>
+</tr>
+<tr class="even">
+<td>Multi-bank platform</td>
+<td>360T, LSEG FXall streaming, Bloomberg FXGO streams</td>
+<td>FIX 4.4</td>
+<td>Full-amount streams, often last look</td>
+</tr>
+<tr class="odd">
+<td>Direct bank / non-bank streams</td>
+<td>Tier-1 bank FIX streams, XTX, Citadel Sec.</td>
+<td>FIX 4.4 (bank-specific dialect)</td>
+<td>Full-amount ladders, often last look</td>
+</tr>
+</tbody>
+</table>
+<p>Each venue publishes its own book. The MDA turns these into one
+<strong>aggregated book</strong>. Within that book, liquidity is ordered
+<strong>by price, then by a configurable ranking</strong>, and every
+price level keeps its <strong>composition</strong>: which source
+contributes how much.</p>
+<pre class="text"><code>EUR/USD SPOT  (value date 2026-12-04)                                   BID side
+ price     total(raw)  total(effective)  composition
+ 1.05312     3.0m          3.0m          LSEG 2.0m [S,firm]  | 360T:BankA 1.0m [FA,LL]
+ 1.05311     6.0m          5.0m          CboeFX 1.0m [S]     | BankB 5.0m [FA,LL] (ladder 1/5)
+ 1.05310    12.0m         10.0m          ...
+ S = sweepable, FA = full amount, LL = last look</code></pre>
+<p>The raw total and the effective total differ because full-amount
+ladders, and the same LP appearing through several venues, cannot simply
+be added together. See <a href="01-domain-model.html">01 Domain model</a>
+and <a href="03-aggregation-engine.html">03 Aggregation engine</a>.</p>
+<h2 id="2-how-this-compares-with-industry-practice">2. How this compares
+with industry practice</h2>
+<p>This design follows the established FX aggregator pattern. Commercial
+examples include smartTrade LiquidityFX, Integral, MarketFactory,
+FlexTrade, BidFX and Currenex, and many banks build their own. The parts
+that are standard:</p>
+<ol type="1">
+<li>A single price-ordered book across all sources, keeping per-source
+detail at each level.</li>
+<li><strong>Explicit modelling of liquidity type.</strong> Sweepable
+central-limit-order-book liquidity can be summed across levels.
+Full-amount (FA) quotes cannot: a 1/5/10m FA ladder from one LP means at
+most 10m from that LP, not 16m.</li>
+<li><strong>Price first, then a configurable ranking, rather than strict
+time priority across venues.</strong> Venue clocks and latencies differ
+and many sources send quotes rather than orders, so "time" between
+venues is not meaningful. Strict price-time order still applies inside
+each venue's own book.</li>
+<li>Attributes for <strong>firm vs last-look</strong>,
+<strong>staleness</strong> and <strong>duplicate liquidity</strong> (one
+LP streaming via several venues).</li>
+</ol>
+<h2 id="3-goals">3. Goals</h2>
+<table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>FR-1</td>
+<td>Connect to N configurable venues through pluggable adapters (FIX and
+proprietary).</td>
+</tr>
+<tr class="even">
+<td>FR-2</td>
+<td>Normalise every venue's market data into one canonical model:
+instrument, value date, price, size, side, liquidity type, firmness,
+source.</td>
+</tr>
+<tr class="odd">
+<td>FR-3</td>
+<td>Keep an accurate per-venue book for each instrument and value date,
+including recovery from sequence gaps and disconnects.</td>
+</tr>
+<tr class="even">
+<td>FR-4</td>
+<td>Publish an <strong>aggregated level book</strong> for FX spot and
+outright forwards, with per-source composition at every price
+level.</td>
+</tr>
+<tr class="odd">
+<td>FR-5</td>
+<td>Support <strong>sweepable</strong> and <strong>full-amount</strong>
+liquidity, including correct "effective" totals.</td>
+</tr>
+<tr class="even">
+<td>FR-6</td>
+<td>Publish derived views: sweep VWAP for size, full-amount ladder by
+size band, and best executable price for size (combined).</td>
+</tr>
+<tr class="odd">
+<td>FR-7</td>
+<td>Serve a <strong>browser trader view</strong> with conflated
+real-time updates and the ability to drill into a level's
+composition.</td>
+</tr>
+<tr class="even">
+<td>FR-8</td>
+<td>Serve <strong>quant models and algos</strong> with full-fidelity,
+sequenced, timestamped updates, with no conflation unless they ask for
+it.</td>
+</tr>
+<tr class="odd">
+<td>FR-9</td>
+<td>Record every normalised event so any book state can be
+<strong>replayed deterministically</strong>.</td>
+</tr>
+<tr class="even">
+<td>FR-10</td>
+<td>Flag stale, crossed and off-market data, and stop showing it
+according to policy, without losing it from the record.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-non-goals-phase-1">4. Non-goals (phase 1)</h2>
+<ul>
+<li><strong>No credit, prime-broker or limit checks.</strong> This is a
+pure market view: liquidity is shown whether or not we could trade it
+right now.</li>
+<li><strong>No order routing or execution.</strong> The aggregator is a
+read-only component. Smart order routing is a separate, later component
+that will consume the aggregator's output.</li>
+<li><strong>No price construction, skew or markup.</strong> No client
+pricing engine is involved.</li>
+<li><strong>Products out of scope for now:</strong> FX swaps, NDFs and
+options. The domain model leaves room for them (see 01).</li>
+</ul>
+<h2 id="5-consumers">5. Consumers</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Consumer</th>
+<th>Needs</th>
+<th>Delivery</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Trader browser view</td>
+<td>Human-readable depth, composition drill-down, staleness and
+last-look indicators, 4–10 updates/s per instrument</td>
+<td>WebSocket via the GUI gateway, conflated, snapshot plus delta</td>
+</tr>
+<tr class="even">
+<td>Quant models and algos (Java, in-house)</td>
+<td>Every update, gap detection, multiple timestamps, derived views,
+replay</td>
+<td>Chronicle Queue, the same message types as the internal bus</td>
+</tr>
+<tr class="odd">
+<td>Recording / research</td>
+<td>Complete history of normalised and aggregated events</td>
+<td>Chronicle Queue files, exportable to Parquet or kdb+</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-architecture-at-a-glance">6. Architecture at a glance</h2>
+<div class="mermaid" data-processed="true"><svg id="mermaid-1796216909062" width="100%" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="flowchart" style="max-width: 920.1015625px;" viewBox="0 0 920.1015625 1091.639404296875" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#mermaid-1796216909062{font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:16px;fill:#000000;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#mermaid-1796216909062 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#mermaid-1796216909062 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#mermaid-1796216909062 .error-icon{fill:#552222;}#mermaid-1796216909062 .error-text{fill:#552222;stroke:#552222;}#mermaid-1796216909062 .edge-thickness-normal{stroke-width:1px;}#mermaid-1796216909062 .edge-thickness-thick{stroke-width:3.5px;}#mermaid-1796216909062 .edge-pattern-solid{stroke-dasharray:0;}#mermaid-1796216909062 .edge-thickness-invisible{stroke-width:0;fill:none;}#mermaid-1796216909062 .edge-pattern-dashed{stroke-dasharray:3;}#mermaid-1796216909062 .edge-pattern-dotted{stroke-dasharray:2;}#mermaid-1796216909062 .marker{fill:#666;stroke:#666;}#mermaid-1796216909062 .marker.cross{stroke:#666;}#mermaid-1796216909062 svg{font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:16px;}#mermaid-1796216909062 p{margin:0;}#mermaid-1796216909062 .label{font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#000000;}#mermaid-1796216909062 .cluster-label text{fill:#333;}#mermaid-1796216909062 .cluster-label span{color:#333;}#mermaid-1796216909062 .cluster-label span p{background-color:transparent;}#mermaid-1796216909062 .label text,#mermaid-1796216909062 span{fill:#000000;color:#000000;}#mermaid-1796216909062 .node rect,#mermaid-1796216909062 .node circle,#mermaid-1796216909062 .node ellipse,#mermaid-1796216909062 .node polygon,#mermaid-1796216909062 .node path{fill:#eee;stroke:#999;stroke-width:1px;}#mermaid-1796216909062 .rough-node .label text,#mermaid-1796216909062 .node .label text,#mermaid-1796216909062 .image-shape .label,#mermaid-1796216909062 .icon-shape .label{text-anchor:middle;}#mermaid-1796216909062 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#mermaid-1796216909062 .rough-node .label,#mermaid-1796216909062 .node .label,#mermaid-1796216909062 .image-shape .label,#mermaid-1796216909062 .icon-shape .label{text-align:center;}#mermaid-1796216909062 .node.clickable{cursor:pointer;}#mermaid-1796216909062 .root .anchor path{fill:#666!important;stroke-width:0;stroke:#666;}#mermaid-1796216909062 .arrowheadPath{fill:#333333;}#mermaid-1796216909062 .edgePaths .path{stroke:#666;stroke-width:1px;}#mermaid-1796216909062 .flowchart-link{stroke:#666;fill:none;}#mermaid-1796216909062 .edgeLabel{background-color:white;text-align:center;}#mermaid-1796216909062 .edgeLabel p{background-color:white;}#mermaid-1796216909062 .edgeLabel rect{opacity:0.5;background-color:white;fill:white;}#mermaid-1796216909062 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#mermaid-1796216909062 .cluster rect{fill:hsl(0, 0%, 98.9215686275%);stroke:#707070;stroke-width:1px;}#mermaid-1796216909062 .cluster text{fill:#333;}#mermaid-1796216909062 .cluster span{color:#333;}#mermaid-1796216909062 .node .collapsed-indicator{fill:#707070;stroke:none;opacity:0.6;}#mermaid-1796216909062 .node .collapsed-separator{stroke:#707070;stroke-width:0.75px;}#mermaid-1796216909062 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:12px;background:hsl(-160, 0%, 93.3333333333%);border:1px solid #707070;border-radius:2px;pointer-events:none;z-index:100;}#mermaid-1796216909062 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#000000;}#mermaid-1796216909062 rect.text{fill:none;stroke-width:0;}#mermaid-1796216909062 .icon-shape,#mermaid-1796216909062 .image-shape{background-color:white;text-align:center;}#mermaid-1796216909062 .icon-shape p,#mermaid-1796216909062 .image-shape p{background-color:white;padding:2px;}#mermaid-1796216909062 .icon-shape .label rect,#mermaid-1796216909062 .image-shape .label rect{opacity:0.5;background-color:white;fill:white;}#mermaid-1796216909062 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#mermaid-1796216909062 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#mermaid-1796216909062 .node .neo-node{stroke:#999;}#mermaid-1796216909062 [data-look="neo"].node rect,#mermaid-1796216909062 [data-look="neo"].cluster rect,#mermaid-1796216909062 [data-look="neo"].node polygon{stroke:url(#mermaid-1796216909062-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1796216909062 [data-look="neo"].swimlane.cluster rect{filter:none;}#mermaid-1796216909062 [data-look="neo"].node path{stroke:url(#mermaid-1796216909062-gradient);stroke-width:1px;}#mermaid-1796216909062 [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1796216909062 [data-look="neo"].node .neo-line path{stroke:#999;filter:none;}#mermaid-1796216909062 [data-look="neo"].node circle{stroke:url(#mermaid-1796216909062-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1796216909062 [data-look="neo"].node circle .state-start{fill:#000000;}#mermaid-1796216909062 [data-look="neo"].icon-shape .icon{fill:url(#mermaid-1796216909062-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1796216909062 [data-look="neo"].icon-shape .icon-neo path{stroke:url(#mermaid-1796216909062-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1796216909062 :root{--mermaid-font-family:Segoe UI,Helvetica,Arial,sans-serif;}</style><g><marker id="mermaid-1796216909062_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1796216909062_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1796216909062_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1796216909062_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></polygon></marker><marker id="mermaid-1796216909062_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="mermaid-1796216909062_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="mermaid-1796216909062_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="mermaid-1796216909062_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="mermaid-1796216909062_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1796216909062_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1796216909062_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5;"></path></marker><marker id="mermaid-1796216909062_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"><g class="cluster" id="mermaid-1796216909062-MDA" data-look="classic"><rect style="" x="88.390625" y="186" width="810.74609375" height="665.6393890380859"></rect><g class="cluster-label" transform="translate(404.779296875, 186)"><g><rect class="background" style="stroke: none"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Market</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> data</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> aggregator</tspan></tspan></text></g></g></g><g class="cluster" id="mermaid-1796216909062-Venues" data-look="classic"><rect style="" x="69.875" y="8" width="809.53125" height="128"></rect><g class="cluster-label" transform="translate(446.515625, 8)"><g><rect class="background" style="stroke: none"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Venues</tspan></tspan></text></g></g></g></g><g class="edgePaths"><path d="M154.992,111L154.992,115.167C154.992,119.333,154.992,127.667,154.992,136C154.992,144.333,154.992,152.667,154.992,161C154.992,169.333,154.992,177.667,192.509,189.375C230.025,201.083,305.058,216.165,342.574,223.706L380.09,231.248" id="mermaid-1796216909062-L_V1_A_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_V1_A_0" data-points="W3sieCI6MTU0Ljk5MjE4NzUsInkiOjExMX0seyJ4IjoxNTQuOTkyMTg3NSwieSI6MTM2fSx7IngiOjE1NC45OTIxODc1LCJ5IjoxNjF9LHsieCI6MTU0Ljk5MjE4NzUsInkiOjE4Nn0seyJ4IjozODQuMDExNzE4NzUsInkiOjIzMi4wMzU5OTY5MDgyNDF9XQ==" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path><path d="M342.922,111L342.922,115.167C342.922,119.333,342.922,127.667,342.922,136C342.922,144.333,342.922,152.667,342.922,161C342.922,169.333,342.922,177.667,350.817,185.706C358.711,193.746,374.501,201.492,382.396,205.365L390.291,209.238" id="mermaid-1796216909062-L_V2_A_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_V2_A_0" data-points="W3sieCI6MzQyLjkyMTg3NSwieSI6MTExfSx7IngiOjM0Mi45MjE4NzUsInkiOjEzNn0seyJ4IjozNDIuOTIxODc1LCJ5IjoxNjF9LHsieCI6MzQyLjkyMTg3NSwieSI6MTg2fSx7IngiOjM5My44ODE2NTI4MzIwMzEyNSwieSI6MjExfV0=" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path><path d="M556.289,111L556.289,115.167C556.289,119.333,556.289,127.667,556.289,136C556.289,144.333,556.289,152.667,556.289,161C556.289,169.333,556.289,177.667,551.419,185.593C546.549,193.519,536.809,201.037,531.939,204.797L527.069,208.556" id="mermaid-1796216909062-L_V3_A_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_V3_A_0" data-points="W3sieCI6NTU2LjI4OTA2MjUsInkiOjExMX0seyJ4Ijo1NTYuMjg5MDYyNSwieSI6MTM2fSx7IngiOjU1Ni4yODkwNjI1LCJ5IjoxNjF9LHsieCI6NTU2LjI4OTA2MjUsInkiOjE4Nn0seyJ4Ijo1MjMuOTAyMjgyNzE0ODQzOCwieSI6MjExfV0=" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path><path d="M763.125,111L763.125,115.167C763.125,119.333,763.125,127.667,763.125,136C763.125,144.333,763.125,152.667,763.125,161C763.125,169.333,763.125,177.667,730.379,189.066C697.634,200.466,632.143,214.932,599.397,222.165L566.652,229.398" id="mermaid-1796216909062-L_V4_A_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_V4_A_0" data-points="W3sieCI6NzYzLjEyNSwieSI6MTExfSx7IngiOjc2My4xMjUsInkiOjEzNn0seyJ4Ijo3NjMuMTI1LCJ5IjoxNjF9LHsieCI6NzYzLjEyNSwieSI6MTg2fSx7IngiOjU2Mi43NDYwOTM3NSwieSI6MjMwLjI2MDMwMzMzNjcwMzc0fV0=" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path><path d="M473.379,289L473.379,293.167C473.379,297.333,473.379,305.667,473.379,313.333C473.379,321,473.379,328,473.379,331.5L473.379,335" id="mermaid-1796216909062-L_A_N_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_A_N_0" data-points="W3sieCI6NDczLjM3ODkwNjI1LCJ5IjoyODl9LHsieCI6NDczLjM3ODkwNjI1LCJ5IjozMTR9LHsieCI6NDczLjM3ODkwNjI1LCJ5IjozMzl9XQ==" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path><path d="M473.379,393L473.379,397.167C473.379,401.333,473.379,409.667,473.379,417.333C473.379,425,473.379,432,473.379,435.5L473.379,439" id="mermaid-1796216909062-L_N_Q1_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_N_Q1_0" data-points="W3sieCI6NDczLjM3ODkwNjI1LCJ5IjozOTN9LHsieCI6NDczLjM3ODkwNjI1LCJ5Ijo0MTh9LHsieCI6NDczLjM3ODkwNjI1LCJ5Ijo0NDN9XQ==" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path><path d="M402.637,529.954L395.973,536.765C389.309,543.576,375.98,557.198,369.316,567.509C362.652,577.82,362.652,584.82,362.652,588.32L362.652,591.82" id="mermaid-1796216909062-L_Q1_E_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Q1_E_0" data-points="W3sieCI6NDAyLjYzNjcxODc1LCJ5Ijo1MjkuOTU0MTY1Nzc1Nzg3Nn0seyJ4IjozNjIuNjUyMzQzNzUsInkiOjU3MC44MTk2OTQ1MTkwNDN9LHsieCI6MzYyLjY1MjM0Mzc1LCJ5Ijo1OTUuODE5Njk0NTE5MDQzfV0=" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path><path d="M362.652,673.82L362.652,677.986C362.652,682.153,362.652,690.486,362.652,698.153C362.652,705.82,362.652,712.82,362.652,716.32L362.652,719.82" id="mermaid-1796216909062-L_E_Q2_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_E_Q2_0" data-points="W3sieCI6MzYyLjY1MjM0Mzc1LCJ5Ijo2NzMuODE5Njk0NTE5MDQzfSx7IngiOjM2Mi42NTIzNDM3NSwieSI6Njk4LjgxOTY5NDUxOTA0M30seyJ4IjozNjIuNjUyMzQzNzUsInkiOjcyMy44MTk2OTQ1MTkwNDN9XQ==" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path><path d="M291.91,798.304L264.657,807.193C237.404,816.082,182.897,833.861,155.644,846.917C128.391,859.973,128.391,868.306,128.391,875.973C128.391,883.639,128.391,890.639,128.391,894.139L128.391,897.639" id="mermaid-1796216909062-L_Q2_G_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Q2_G_0" data-points="W3sieCI6MjkxLjkxMDE1NjI1LCJ5Ijo3OTguMzAzNzMzMjAyMjUxNX0seyJ4IjoxMjguMzkwNjI1LCJ5Ijo4NTEuNjM5Mzg5MDM4MDg1OX0seyJ4IjoxMjguMzkwNjI1LCJ5Ijo4NzYuNjM5Mzg5MDM4MDg1OX0seyJ4IjoxMjguMzkwNjI1LCJ5Ijo5MDEuNjM5Mzg5MDM4MDg1OX1d" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path><path d="M128.391,979.639L128.391,983.806C128.391,987.973,128.391,996.306,128.391,1003.973C128.391,1011.639,128.391,1018.639,128.391,1022.139L128.391,1025.639" id="mermaid-1796216909062-L_G_B_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_G_B_0" data-points="W3sieCI6MTI4LjM5MDYyNSwieSI6OTc5LjYzOTM4OTAzODA4NTl9LHsieCI6MTI4LjM5MDYyNSwieSI6MTAwNC42MzkzODkwMzgwODU5fSx7IngiOjEyOC4zOTA2MjUsInkiOjEwMjkuNjM5Mzg5MDM4MDg2fV0=" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path><path d="M393.825,825.281L396.352,829.674C398.878,834.067,403.931,842.853,406.458,851.413C408.984,859.973,408.984,868.306,408.984,877.973C408.984,887.639,408.984,898.639,408.984,904.139L408.984,909.639" id="mermaid-1796216909062-L_Q2_QM_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Q2_QM_0" data-points="W3sieCI6MzkzLjgyNTMyMzg3MjUyMDMsInkiOjgyNS4yODEyMTgzNDMyNzg1fSx7IngiOjQwOC45ODQzNzUsInkiOjg1MS42MzkzODkwMzgwODU5fSx7IngiOjQwOC45ODQzNzUsInkiOjg3Ni42MzkzODkwMzgwODU5fSx7IngiOjQwOC45ODQzNzUsInkiOjkxMy42MzkzODkwMzgwODU5fV0=" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path><path d="M544.121,509.698L591.26,519.885C638.398,530.072,732.676,550.446,779.814,571.299C826.953,592.153,826.953,613.486,826.953,634.82C826.953,656.153,826.953,677.486,826.953,700.888C826.953,724.29,826.953,749.76,826.953,775.23C826.953,800.699,826.953,826.169,826.953,843.071C826.953,859.973,826.953,868.306,826.093,877.981C825.232,887.655,823.511,898.671,822.65,904.179L821.789,909.687" id="mermaid-1796216909062-L_Q1_R_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Q1_R_0" data-points="W3sieCI6NTQ0LjEyMTA5Mzc1LCJ5Ijo1MDkuNjk3NzI1ODg1OTM2M30seyJ4Ijo4MjYuOTUzMTI1LCJ5Ijo1NzAuODE5Njk0NTE5MDQzfSx7IngiOjgyNi45NTMxMjUsInkiOjYzNC44MTk2OTQ1MTkwNDN9LHsieCI6ODI2Ljk1MzEyNSwieSI6Njk4LjgxOTY5NDUxOTA0M30seyJ4Ijo4MjYuOTUzMTI1LCJ5Ijo3NzUuMjI5NTQxNzc4NTY0NX0seyJ4Ijo4MjYuOTUzMTI1LCJ5Ijo4NTEuNjM5Mzg5MDM4MDg1OX0seyJ4Ijo4MjYuOTUzMTI1LCJ5Ijo4NzYuNjM5Mzg5MDM4MDg1OX0seyJ4Ijo4MjEuMTcxODc1LCJ5Ijo5MTMuNjM5Mzg5MDM4MDg1OX1d" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path><path d="M433.395,793.216L471.693,802.953C509.991,812.69,586.587,832.165,624.885,846.069C663.184,859.973,663.184,868.306,677.384,878.383C691.585,888.46,719.987,900.281,734.188,906.192L748.389,912.102" id="mermaid-1796216909062-L_Q2_R_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Q2_R_0" data-points="W3sieCI6NDMzLjM5NDUzMTI1LCJ5Ijo3OTMuMjE1NjkwNDQ1ODk3NX0seyJ4Ijo2NjMuMTgzNTkzNzUsInkiOjg1MS42MzkzODkwMzgwODU5fSx7IngiOjY2My4xODM1OTM3NSwieSI6ODc2LjYzOTM4OTAzODA4NTl9LHsieCI6NzUyLjA4MTYwNDAwMzkwNjIsInkiOjkxMy42MzkzODkwMzgwODU5fV0=" data-look="classic" marker-end="url(#mermaid-1796216909062_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel"><g class="label" data-id="L_V1_A_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_V2_A_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_V3_A_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_V4_A_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_A_N_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_N_Q1_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_Q1_E_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_E_Q2_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_Q2_G_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_G_B_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_Q2_QM_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_Q1_R_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_Q2_R_0" transform="translate(0, 0)"><text y="-10.1" text-anchor="middle"><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"></tspan></text></g></g><g><rect class="background" style="stroke: none"></rect></g></g><g class="nodes"><g class="node default" id="mermaid-1796216909062-flowchart-V1-0" data-look="classic" transform="translate(154.9921875, 72)"><rect class="basic label-container" style="" x="-50.1171875" y="-39" width="100.234375" height="78"></rect><g class="label" style="" transform="translate(-20.1171875, -24)"><rect></rect><foreignObject width="40.234375" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>360T<br>FIX</p></span></div></foreignObject></g></g><g class="node default" id="mermaid-1796216909062-flowchart-V2-1" data-look="classic" transform="translate(342.921875, 72)"><rect class="basic label-container" style="" x="-87.8125" y="-39" width="175.625" height="78"></rect><g class="label" style="" transform="translate(-57.8125, -24)"><rect></rect><foreignObject width="115.625" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>LSEG Matching<br>FIX</p></span></div></foreignObject></g></g><g class="node default" id="mermaid-1796216909062-flowchart-V3-2" data-look="classic" transform="translate(556.2890625, 72)"><rect class="basic label-container" style="" x="-75.5546875" y="-39" width="151.109375" height="78"></rect><g class="label" style="" transform="translate(-45.5546875, -24)"><rect></rect><foreignObject width="91.109375" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>ECN / CLOB<br>FIX / ITCH</p></span></div></foreignObject></g></g><g class="node default" id="mermaid-1796216909062-flowchart-V4-3" data-look="classic" transform="translate(763.125, 72)"><rect class="basic label-container" style="" x="-81.28125" y="-39" width="162.5625" height="78"></rect><g class="label" style="" transform="translate(-51.28125, -24)"><rect></rect><foreignObject width="102.5625" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Bank streams<br>FIX</p></span></div></foreignObject></g></g><g class="node default" id="mermaid-1796216909062-flowchart-A-4" data-look="classic" transform="translate(473.37890625, 250)"><rect class="basic label-container" style="" x="-89.3671875" y="-39" width="178.734375" height="78"></rect><g class="label" style="" transform="translate(-59.3671875, -24)"><rect></rect><foreignObject width="118.734375" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Venue adapters<br>one per venue</p></span></div></foreignObject></g></g><g class="node default" id="mermaid-1796216909062-flowchart-N-5" data-look="classic" transform="translate(473.37890625, 366)"><rect class="basic label-container" style="" x="-71.234375" y="-27" width="142.46875" height="54"></rect><g class="label" style="" transform="translate(-41.234375, -12)"><rect></rect><foreignObject width="82.46875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Normaliser</p></span></div></foreignObject></g></g><g class="node default" id="mermaid-1796216909062-flowchart-Q1-6" data-look="classic" transform="translate(473.37890625, 494.4098472595215)"><path d="M0,13.273233655819407 a70.7421875,13.273233655819407 0,0,0 141.484375,0 a70.7421875,13.273233655819407 0,0,0 -141.484375,0 l0,76.27323365581941 a70.7421875,13.273233655819407 0,0,0 141.484375,0 l0,-76.27323365581941" class="basic label-container outer-path" style="" transform="translate(-70.7421875, -51.409850483729116)"></path><g class="label" style="" transform="translate(-63.2421875, -14)"><rect></rect><foreignObject width="126.484375" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>md.normalised<br>Chronicle Queue</p></span></div></foreignObject></g></g><g class="node default" id="mermaid-1796216909062-flowchart-E-7" data-look="classic" transform="translate(362.65234375, 634.819694519043)"><rect class="basic label-container" style="" x="-125.9375" y="-39" width="251.875" height="78"></rect><g class="label" style="" transform="translate(-95.9375, -24)"><rect></rect><foreignObject width="191.875" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Aggregation engine<br>per-venue books + views</p></span></div></foreignObject></g></g><g class="node default" id="mermaid-1796216909062-flowchart-Q2-8" data-look="classic" transform="translate(362.65234375, 775.2295417785645)"><path d="M0,13.273233655819407 a70.7421875,13.273233655819407 0,0,0 141.484375,0 a70.7421875,13.273233655819407 0,0,0 -141.484375,0 l0,76.27323365581941 a70.7421875,13.273233655819407 0,0,0 141.484375,0 l0,-76.27323365581941" class="basic label-container outer-path" style="" transform="translate(-70.7421875, -51.409850483729116)"></path><g class="label" style="" transform="translate(-63.2421875, -14)"><rect></rect><foreignObject width="126.484375" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>md.aggregated<br>Chronicle Queue</p></span></div></foreignObject></g></g><g class="node default" id="mermaid-1796216909062-flowchart-G-9" data-look="classic" transform="translate(128.390625, 940.6393890380859)"><rect class="basic label-container" style="" x="-120.390625" y="-39" width="240.78125" height="78"></rect><g class="label" style="" transform="translate(-90.390625, -24)"><rect></rect><foreignObject width="180.78125" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>GUI gateway<br>conflation + WebSocket</p></span></div></foreignObject></g></g><g class="node default" id="mermaid-1796216909062-flowchart-B-10" data-look="classic" transform="translate(128.390625, 1056.639389038086)"><rect class="basic label-container" style="" x="-107.6640625" y="-27" width="215.328125" height="54"></rect><g class="label" style="" transform="translate(-77.6640625, -12)"><rect></rect><foreignObject width="155.328125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Trader browser view</p></span></div></foreignObject></g></g><g class="node default" id="mermaid-1796216909062-flowchart-QM-11" data-look="classic" transform="translate(408.984375, 940.6393890380859)"><rect class="basic label-container" style="" x="-110.203125" y="-27" width="220.40625" height="54"></rect><g class="label" style="" transform="translate(-80.203125, -12)"><rect></rect><foreignObject width="160.40625" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Quant models / algos</p></span></div></foreignObject></g></g><g class="node default" id="mermaid-1796216909062-flowchart-R-12" data-look="classic" transform="translate(816.953125, 940.6393890380859)"><rect class="basic label-container" style="" x="-95.1484375" y="-27" width="190.296875" height="54"></rect><g class="label" style="" transform="translate(-65.1484375, -12)"><rect></rect><foreignObject width="130.296875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Recorder / replay</p></span></div></foreignObject></g></g></g></g></g><defs><filter id="mermaid-1796216909062-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="mermaid-1796216909062-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><linearGradient id="mermaid-1796216909062-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="hsl(0, 0%, 83.3333333333%)" stop-opacity="1"></stop><stop offset="100%" stop-color="hsl(0, 0%, 88.9215686275%)" stop-opacity="1"></stop></linearGradient></svg></div>
+<p>The key choice is to <strong>separate normalisation from aggregation
+with a persisted queue</strong>, which has these consequences:</p>
+<ul>
+<li>Each venue adapter runs and fails independently.</li>
+<li>The aggregation engine is a <strong>deterministic function of the
+<code>md.normalised</code> stream</strong>. Replaying the queue
+reproduces every aggregated book exactly. Debugging, back-testing and
+regression tests all rely on this.</li>
+<li>Consumers read from the published queue at their own pace. A slow
+GUI never slows down an algo.</li>
+</ul>
+<h2 id="7-design-principles">7. Design principles</h2>
+<ol type="1">
+<li><strong>Single writer per book.</strong> Each instrument and
+value-date book is mutated by exactly one thread, so the hot path needs
+no locks.</li>
+<li><strong>Event-sourced.</strong> Queues are the system of record. All
+state can be rebuilt from them.</li>
+<li><strong>Determinism.</strong> The engine never reads wall-clock time
+or does I/O while processing an event. Time enters only as event
+timestamps, and timers are themselves events.</li>
+<li><strong>Garbage-free hot path.</strong> Use pre-allocated, mutable
+flyweights, primitive collections (Agrona) and prices as scaled
+<code>long</code>s. Never use <code>double</code> or
+<code>BigDecimal</code> on the hot path.</li>
+<li><strong>A venue-agnostic core.</strong> Venue quirks stay in the
+adapters. The engine only sees canonical events.</li>
+<li><strong>Views are pure functions of the books.</strong> Adding a new
+view (a new size band, a new ranking policy) must never require changes
+to adapters.</li>
+<li><strong>A transport abstraction.</strong> Messaging goes through a
+thin internal API, so the planned migration from Chronicle Queue to
+Aeron changes infrastructure code only (see <a href="04-messaging-distribution.html">04</a>).</li>
+</ol>
+<h2 id="8-technology-baseline">8. Technology baseline</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Concern</th>
+<th>Choice (phase 1)</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Language / runtime</td>
+<td>Java 21 LTS</td>
+<td>Virtual threads only off the hot path. Pinned platform threads with
+busy-spin on the hot path.</td>
+</tr>
+<tr class="even">
+<td>Inter-process messaging</td>
+<td><strong>Chronicle Queue</strong> (Enterprise replication for
+cross-host)</td>
+<td>Aeron migration path: <a href="adr-adr-001-messaging-chronicle-queue.html">ADR-001</a></td>
+</tr>
+<tr class="odd">
+<td>Serialisation</td>
+<td>Chronicle Wire, binary, with fixed-layout
+<code>BytesMarshallable</code></td>
+<td>SBE is the target format on Aeron</td>
+</tr>
+<tr class="even">
+<td>FIX engine</td>
+<td>QuickFIX/J for phase 1</td>
+<td>Re-evaluate Chronicle FIX or Artio when latency targets are set</td>
+</tr>
+<tr class="odd">
+<td>Collections</td>
+<td>Agrona, plus custom primitive price-level structures</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>GUI transport</td>
+<td>WebSocket (Netty), JSON first, binary later</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Build</td>
+<td>Gradle (Kotlin DSL), multi-module</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="9-glossary">9. Glossary</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Sweepable</strong></td>
+<td>Liquidity that can be hit across several levels and orders at once
+(central limit order book). Sizes are additive.</td>
+</tr>
+<tr class="even">
+<td><strong>Full amount (FA)</strong></td>
+<td>A quote that must be traded in a single ticket up to its size.
+Ladders from one LP are not additive.</td>
+</tr>
+<tr class="odd">
+<td><strong>Last look (LL)</strong></td>
+<td>The LP may reject a trade after receiving it. Firm liquidity cannot
+be rejected.</td>
+</tr>
+<tr class="even">
+<td><strong>Value date</strong></td>
+<td>Settlement date. Spot is T+2 for most pairs and T+1 for USD/CAD,
+USD/TRY, USD/RUB and USD/PHP.</td>
+</tr>
+<tr class="odd">
+<td><strong>Outright forward</strong></td>
+<td>Forward rate = spot + forward points, for a value date after
+spot.</td>
+</tr>
+<tr class="even">
+<td><strong>Tenor</strong></td>
+<td>Named period (ON, TN, SN, 1W, 1M …) that resolves to a value date
+using holiday calendars.</td>
+</tr>
+<tr class="odd">
+<td><strong>Level book</strong></td>
+<td>Market-by-price: one entry per price per side.</td>
+</tr>
+<tr class="even">
+<td><strong>MBO</strong></td>
+<td>Market-by-order: one entry per order.</td>
+</tr>
+<tr class="odd">
+<td><strong>Effective size</strong></td>
+<td>Size at a level after applying non-additivity rules (FA ladders,
+duplicate LPs).</td>
+</tr>
+<tr class="even">
+<td><strong>Conflation</strong></td>
+<td>Merging several updates into the latest state before sending, to
+protect slow consumers.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="10-open-questions">10. Open questions</h2>
+<table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>Question</th>
+<th>Owner</th>
+<th>Needed by</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>OQ-1</td>
+<td>Final list and order of phase-1 venues (proposed: 360T and LSEG
+Matching, plus a simulator)</td>
+<td>Business</td>
+<td>Doc 02</td>
+</tr>
+<tr class="even">
+<td>OQ-2</td>
+<td>Latency target for the algo path: colocation (sub-100µs) or
+on-prem/cloud (low ms)?</td>
+<td>Business / Infra</td>
+<td>Doc 05</td>
+</tr>
+<tr class="odd">
+<td>OQ-3</td>
+<td>Chronicle Queue Enterprise licence for cross-host replication, or a
+single-host deployment in phase 1?</td>
+<td>Infra / Procurement</td>
+<td>Doc 04</td>
+</tr>
+<tr class="even">
+<td>OQ-4</td>
+<td>Show last-look liquidity in the main view, or flagged and
+lower-ranked?</td>
+<td>Trading</td>
+<td>Doc 03</td>
+</tr>
+</tbody>
+</table>
+
+<footer>Generated from Markdown sources in <code>docs/</code> on 2026-12-02 13:08. Edit the Markdown, not this file.</footer>
+</main>
+
+<div class="mermaidTooltip" style="opacity: 0; position: absolute; text-align: center; max-width: 200px; padding: 2px; font-size: 12px; background: rgb(255, 255, 222); border: 1px solid rgb(51, 51, 51); border-radius: 2px; pointer-events: none; z-index: 100;"></div>
+</body></html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turing MD Aggregator - Design</title>
+<style>:root { --fg:#1d2230; --muted:#5b6475; --line:#d9dde5; --accent:#1f5fa8; --bg-soft:#f5f7fa; }
+* { box-sizing: border-box; }
+body { margin:0; font-family:"Segoe UI",Helvetica,Arial,sans-serif; color:var(--fg); line-height:1.6; font-size:15px; }
+.sidebar { position:fixed; top:0; left:0; bottom:0; width:260px; overflow-y:auto; padding:20px 16px; background:var(--bg-soft); border-right:1px solid var(--line); font-size:14px; }
+.sidebar .brand { display:block; font-weight:600; color:var(--fg); text-decoration:none; margin-bottom:14px; }
+.sidebar ul { list-style:none; padding:0; margin:0; }
+.sidebar li a { display:block; padding:5px 8px; border-radius:4px; color:var(--muted); text-decoration:none; }
+.sidebar li a:hover { background:#e8ecf2; color:var(--fg); }
+.sidebar li a.current { background:#e1e9f5; color:var(--accent); font-weight:600; }
+.content { margin-left:260px; max-width:980px; padding:28px 44px 60px; }
+.print-doc .content { margin-left:0; max-width:none; padding:0; }
+h1 { font-size:28px; border-bottom:2px solid var(--line); padding-bottom:8px; margin-top:0; }
+h2 { font-size:21px; margin-top:34px; border-bottom:1px solid var(--line); padding-bottom:4px; }
+h3 { font-size:17px; margin-top:24px; }
+a { color:var(--accent); }
+code { font-family:Consolas,"Cascadia Mono",Menlo,monospace; font-size:13px; background:var(--bg-soft); padding:1px 4px; border-radius:3px; }
+pre { background:var(--bg-soft); border:1px solid var(--line); border-radius:6px; padding:12px 14px; overflow-x:auto; line-height:1.45; }
+pre code { background:none; padding:0; font-size:12.5px; }
+table { border-collapse:collapse; width:100%; margin:14px 0; font-size:13.5px; }
+th, td { border:1px solid var(--line); padding:6px 9px; text-align:left; vertical-align:top; }
+th { background:var(--bg-soft); }
+blockquote { margin:14px 0; padding:8px 14px; border-left:4px solid var(--accent); background:#eef3fa; color:#26354d; }
+blockquote p { margin:4px 0; }
+div.mermaid { text-align:center; margin:18px 0; }
+div.mermaid svg { max-width:100%; height:auto; }
+footer { margin-top:50px; font-size:12px; color:var(--muted); border-top:1px solid var(--line); padding-top:10px; }
+.cover { height:85vh; display:flex; flex-direction:column; justify-content:center; }
+.cover h1 { font-size:40px; border:none; }
+.cover .subtitle { font-size:22px; color:var(--muted); margin:0; }
+.cover .meta { margin-top:24px; color:var(--muted); }
+@media print {
+  body { font-size:11pt; }
+  .sidebar, footer { display:none; }
+  .content { margin:0; padding:0; max-width:none; }
+  .cover, .toc, .chapter { page-break-after:always; }
+  h1, h2, h3 { page-break-after:avoid; }
+  pre, table, div.mermaid, blockquote { page-break-inside:avoid; }
+  a { color:inherit; text-decoration:none; }
+}
+</style></head>
+<body><nav class="sidebar"><a class="brand" href="index.html">Turing MD Aggregator</a><ul><li><a href="00-overview.html">00: Overview and scope</a></li></ul></nav><main class="content"><h1 id="turing-md-aggregator-design-documentation">Turing MD Aggregator:
+design documentation</h1>
+<p><strong>Status:</strong> Draft v0.1 (design phase) ·
+<strong>Component:</strong> market data aggregation, the first building
+block of the Turing electronic trading platform.</p>
+<p>The aggregator connects to every FX venue the platform has an account
+with: FIX ECNs, bank streams and proprietary APIs. It normalises their
+books and publishes one <strong>aggregated FX spot and forward
+book</strong>. At each price level the book shows how much liquidity
+each source contributes. Two consumers use it: a browser-based trader
+view, and the platform's quant models and algorithms.</p>
+<h2 id="document-map">Document map</h2>
+<table>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Document</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>00</td>
+<td><a href="00-overview.html">Overview and scope</a></td>
+<td>Goals, non-goals, consumers, architecture at a glance, design
+principles, glossary</td>
+</tr>
+<tr class="even">
+<td>01</td>
+<td><a href="01-domain-model.html">Domain model</a></td>
+<td>Instruments, value dates, liquidity types, normalised events, book
+structures</td>
+</tr>
+<tr class="odd">
+<td>02</td>
+<td><a href="02-venue-adapters-normalisation.html">Venue adapters
+and normalisation</a></td>
+<td>Adapter SPI, FIX sessions, snapshot/incremental handling, tenor
+resolution, staleness</td>
+</tr>
+<tr class="even">
+<td>03</td>
+<td><a href="03-aggregation-engine.html">Aggregation
+engine</a></td>
+<td>Per-venue books, aggregated views, algorithms, ranking, crossed and
+stale markets</td>
+</tr>
+<tr class="odd">
+<td>04</td>
+<td><a href="04-messaging-distribution.html">Messaging and
+distribution</a></td>
+<td>Chronicle Queue topology, message schemas, low-latency bus, GUI
+gateway, recording/replay</td>
+</tr>
+<tr class="even">
+<td>05</td>
+<td><a href="05-nfr-ops-roadmap.html">Non-functional requirements,
+operations and roadmap</a></td>
+<td>Latency budget, HA, monitoring, testing, simulator, delivery
+phases</td>
+</tr>
+</tbody>
+</table>
+<p>Architecture decision records (ADRs) are in <a href="adr-"><code>adr/</code></a>.</p>
+<h2 id="building-the-html-and-pdf">Building the HTML and PDF</h2>
+<p>The Markdown files are the source of truth. GitHub renders them
+directly, Mermaid diagrams included. The generated outputs are committed
+so people can read them without a toolchain:</p>
+<ul>
+<li><code>docs/site/index.html</code>: static, self-contained HTML site
+(diagrams pre-rendered to SVG)</li>
+<li><code>docs/pdf/turing-md-aggregator-design.pdf</code>: all documents
+combined into one PDF</li>
+</ul>
+<p>To regenerate:</p>
+<pre class="bash"><code>pip install playwright &amp;&amp; playwright install chromium   # once
+python tools/build_docs.py                              # needs pandoc on PATH</code></pre>
+<h2 id="conventions">Conventions</h2>
+<ul>
+<li>Requirements are tagged <code>FR-n</code> (functional) and
+<code>NFR-n</code> (non-functional) so later documents and tests can
+trace back to them.</li>
+<li>Open questions are tagged <code>OQ-n</code>. They are listed at the
+end of each document and collected in document 05.</li>
+<li>Diagrams are written in Mermaid inside the Markdown, so they stay
+reviewable in pull requests.</li>
+</ul>
+
+<footer>Generated from Markdown sources in <code>docs/</code> on 2026-12-02 13:08. Edit the Markdown, not this file.</footer>
+</main>
+
+
+</body></html>
