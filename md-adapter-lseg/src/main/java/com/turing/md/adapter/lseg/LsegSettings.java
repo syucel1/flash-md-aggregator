@@ -7,7 +7,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * LSEG Matching dialect switches, read from the venue's {@code adapter:} block. Everything has a
+ * LSEG Matching dialect switches, read from the venue's {@code adapter:} block (pacing and
+ * credentials are read by the common PacedFixMdAdapter). Everything has a
  * default that matches the conformance environment; the venue specific tags (and which of these
  * switches production actually needs) get confirmed during certification - design OQ-8.
  *
@@ -27,9 +28,8 @@ import java.util.Map;
  *     passwordRef: env:LSEG_FIX_PASSWORD
  * </pre>
  */
-public record LsegSettings(BookType bookType, int marketDepth, Recovery recovery, double requestsPerSecond,
-                           int requestBurst, long silenceNanos, Map<String, Long> silenceOverridesNanos,
-                           long venueSilenceNanos, boolean resetSeqNumOnLogon, int pacerCapacity) {
+public record LsegSettings(BookType bookType, int marketDepth, Recovery recovery, long silenceNanos,
+                           Map<String, Long> silenceOverridesNanos, long venueSilenceNanos) {
 
     public enum BookType {
         /** market by price: one entry per level, sizes aggregated by the venue */
@@ -69,13 +69,9 @@ public record LsegSettings(BookType bookType, int marketDepth, Recovery recovery
                 enumOf(BookType.class, config.property("bookType", "MBP")),
                 config.intProperty("marketDepth", 0),
                 enumOf(Recovery.class, config.property("recovery", "SNAPSHOT")),
-                Double.parseDouble(config.property("requestsPerSecond", "20")),
-                config.intProperty("requestBurst", 10),
                 millis(config.property("silenceMs", "5000"), "silenceMs"),
                 overrides,
-                millis(config.property("venueSilenceMs", "3000"), "venueSilenceMs"),
-                config.boolProperty("resetSeqNumOnLogon", true),
-                config.intProperty("pacerCapacity", 1024));
+                millis(config.property("venueSilenceMs", "3000"), "venueSilenceMs"));
     }
 
     /** Venue symbols are in SLASH form in config overrides ("USD/TRY") or plain ("USDTRY"); we key by plain. */

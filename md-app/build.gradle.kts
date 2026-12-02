@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":md-transport-chronicle"))
     implementation(project(":md-adapter-sim"))
     implementation(project(":md-adapter-lseg"))
+    implementation(project(":md-adapter-360t"))
     implementation(libs.slf4j.api)
     runtimeOnly(libs.logback.classic)
 }

@@ -43,6 +43,10 @@ public interface FixView {
         return s.charAt(0);
     }
 
+    default char getChar(int tag, char def) {
+        return isSet(tag) ? getChar(tag) : def;
+    }
+
     /** 34 MsgSeqNum from the header, 0 if absent (e.g. a group view). */
     int msgSeqNum();
 

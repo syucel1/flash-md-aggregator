@@ -1,7 +1,7 @@
-package com.turing.md.adapter.lseg;
+package com.turing.md.adapter.fix.pacing;
 
 /**
- * Token bucket for outbound application messages. LSEG (like most CLOBs) disconnects sessions
+ * Token bucket for outbound application messages. Venues (LSEG, the multi-bank platforms) disconnect sessions
  * that burst market data requests, which is exactly what a reconnect with 60 subscriptions does.
  *
  * <p>Not thread safe; owned by the pacer thread.

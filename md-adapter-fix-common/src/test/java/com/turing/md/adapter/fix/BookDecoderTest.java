@@ -175,6 +175,37 @@ class BookDecoderTest {
     }
 
     @Test
+    void emptyOrFullyFilteredLadderIsAWithdrawal() {
+        CapturedRaw cap = new CapturedRaw();
+        BookDecoder.EntryFilter firmOnly = g -> g.getChar(276, 'A') == 'A';
+        BookDecoder d = cap.decoder(BookDecoder.Options.ladders(BookDecoder.LpResolver.tag(7001), 0).withEntries(firmOnly));
+        d.onMessage(fix("35=W|34=1|55=EUR/USD|7001=BankA|268=0|"), 1);
+        d.onMessage(fix("35=W|34=2|55=EUR/USD|7001=BankB|268=2|269=0|270=1.1|271=1000000|276=B|269=1|270=1.2|271=1000000|276=B|"), 2);
+        d.onMessage(fix("35=W|34=3|55=EUR/USD|7001=BankC|268=2|269=0|270=1.1|271=1000000|276=A|269=1|270=1.2|271=1000000|276=B|"), 3);
+        cap.drain();
+        assertEquals(RawMdEvent.Kind.QUOTE_CANCEL, cap.events.get(0).kind());
+        assertEquals("BankA", cap.events.get(0).lp());
+        assertEquals(RawMdEvent.Kind.QUOTE_CANCEL, cap.events.get(1).kind());
+        assertEquals(RawMdEvent.Kind.QUOTE, cap.events.get(2).kind());
+        assertEquals(1, cap.events.get(2).entries().size());
+        assertEquals(2, d.stats().withdrawals());
+        assertEquals(3, d.stats().filtered());
+    }
+
+    @Test
+    void unknownLpIsDroppedAndCounted() {
+        CapturedRaw cap = new CapturedRaw();
+        BookDecoder.LpResolver known = (m, g) -> "BANKA".equals(m.getString(7001, "")) ? "BankA" : null;
+        BookDecoder d = cap.decoder(BookDecoder.Options.ladders(known, 0));
+        d.onMessage(fix("35=W|34=1|55=EUR/USD|7001=WHO|268=1|269=0|270=1.1|271=1000000|"), 1);
+        d.onMessage(fix("35=W|34=2|55=EUR/USD|7001=BANKA|268=1|269=0|270=1.1|271=1000000|"), 2);
+        cap.drain();
+        assertEquals(1, cap.events.size());
+        assertEquals("BankA", cap.events.get(0).lp());
+        assertEquals(1, d.stats().unknownLp());
+    }
+
+    @Test
     void securityStatusMapsToInstrumentStates() {
         CapturedRaw cap = new CapturedRaw();
         BookDecoder d = cap.decoder(BookDecoder.Options.book());

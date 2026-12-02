@@ -58,7 +58,10 @@ public final class BookDecoder {
         void requestSnapshot(String symbol);
     }
 
-    /** Pulls the LP name out of a message or entry (multi-bank platforms). Empty = venue itself. */
+    /**
+     * Pulls the LP name out of a message or entry (multi-bank platforms). Empty = venue itself,
+     * null = an LP we don't know: the message is dropped and counted.
+     */
     @FunctionalInterface
     public interface LpResolver {
         String lpName(FixView message, FixView entry);
@@ -97,6 +100,22 @@ public final class BookDecoder {
         return null;
     }
 
+    /** Told about every ladder published (live = QUOTE, !live = QUOTE_CANCEL), for stream bookkeeping. */
+    @FunctionalInterface
+    public interface LadderListener {
+        void onLadder(String symbol, String lp, boolean live, long tsRecv);
+
+        LadderListener NONE = (s, l, live, ts) -> { };
+    }
+
+    /** Which bid/offer entries count; e.g. multi-bank platforms flag indicative rungs with QuoteCondition. */
+    @FunctionalInterface
+    public interface EntryFilter {
+        boolean accept(FixView entry);
+
+        EntryFilter ALL = e -> true;
+    }
+
     /**
      * Decoder behaviour per venue.
      *
@@ -104,15 +123,20 @@ public final class BookDecoder {
      * @param lp                where the LP name lives
      * @param quoteValidityNanos if the venue sends no ExpireTime, treat a ladder as valid this long (0 = no expiry)
      * @param useRptSeq         track RptSeq gaps (CLOB feeds); streamed ladders are full replacements and don't need it
+     * @param entries           bid/offer entries to keep; a ladder left with none becomes a withdrawal
      */
-    public record Options(boolean ladders, LpResolver lp, long quoteValidityNanos, boolean useRptSeq) {
+    public record Options(boolean ladders, LpResolver lp, long quoteValidityNanos, boolean useRptSeq, EntryFilter entries) {
 
         public static Options book() {
-            return new Options(false, LpResolver.NONE, 0, true);
+            return new Options(false, LpResolver.NONE, 0, true, EntryFilter.ALL);
         }
 
         public static Options ladders(LpResolver lp, long quoteValidityNanos) {
-            return new Options(true, lp, quoteValidityNanos, false);
+            return new Options(true, lp, quoteValidityNanos, false, EntryFilter.ALL);
+        }
+
+        public Options withEntries(EntryFilter filter) {
+            return new Options(ladders, lp, quoteValidityNanos, useRptSeq, filter);
         }
     }
 
@@ -125,6 +149,21 @@ public final class BookDecoder {
         long trades;
         long droppedWhileRecovering;
         long malformed;
+        long unknownLp;
+        long filtered;
+        long withdrawals;
+
+        public long unknownLp() {
+            return unknownLp;
+        }
+
+        public long filtered() {
+            return filtered;
+        }
+
+        public long withdrawals() {
+            return withdrawals;
+        }
 
         public long snapshots() {
             return snapshots;
@@ -163,6 +202,7 @@ public final class BookDecoder {
     private final Map<String, SequenceTracker> rptSeq = new HashMap<>();
     private final Map<String, Boolean> recovering = new HashMap<>();
     private final Stats stats = new Stats();
+    private LadderListener ladderListener = LadderListener.NONE;
 
     public BookDecoder(RawEventWriter writer, SnapshotRequester snapshotRequester, Options options) {
         this.writer = writer;
@@ -172,6 +212,10 @@ public final class BookDecoder {
 
     public Stats stats() {
         return stats;
+    }
+
+    public void ladderListener(LadderListener l) {
+        this.ladderListener = l == null ? LadderListener.NONE : l;
     }
 
     /** Dispatch on MsgType. Returns false for message types this decoder doesn't handle. */
@@ -205,6 +249,10 @@ public final class BookDecoder {
         String tenor = msg.getString(SETTL_TYPE, "");
         int n = msg.groupCount(NO_MD_ENTRIES);
         String lp = options.lp().lpName(msg, n > 0 ? msg.group(NO_MD_ENTRIES, 0) : msg);
+        if (lp == null) {
+            stats.unknownLp++;
+            return;
+        }
         RawMdEvent e = writer.begin(tsRecv).kind(options.ladders() ? RawMdEvent.Kind.QUOTE : RawMdEvent.Kind.SNAPSHOT)
                 .symbol(symbol).lpName(lp).tenor(tenor).venueSeq(seq).tsVenue(msg.sendingTimeNanos()).settlDate(settl)
                 .flags(EventFlags.LAST_IN_BATCH);
@@ -220,11 +268,8 @@ public final class BookDecoder {
                 if (type != ENTRY_BID && type != ENTRY_OFFER) {
                     continue;
                 }
-                addEntry(e, g, 0, type, i);
-                if (g.isSet(RPT_SEQ)) {
-                    lastRptSeq = Math.max(lastRptSeq, g.getInt(RPT_SEQ));
-                }
                 if (options.ladders()) {
+                    // quote id / expiry belong to the ladder, whichever rung carries them (even a filtered one)
                     if (g.isSet(QUOTE_ENTRY_ID) && e.quoteRef().length() == 0) {
                         e.quoteRef(g.getString(QUOTE_ENTRY_ID));
                     }
@@ -232,10 +277,26 @@ public final class BookDecoder {
                         e.expiryNs(parseUtc(g.getString(EXPIRE_TIME)));
                     }
                 }
+                if (!options.entries().accept(g)) {
+                    stats.filtered++;
+                    continue;
+                }
+                addEntry(e, g, 0, type, i);
+                if (g.isSet(RPT_SEQ)) {
+                    lastRptSeq = Math.max(lastRptSeq, g.getInt(RPT_SEQ));
+                }
             }
         } catch (RuntimeException ex) {
             writer.abandon();
             throw ex;
+        }
+        if (options.ladders() && e.entryCount() == 0) {
+            // empty (or all indicative) ladder: the LP pulled its stream
+            e.kind(RawMdEvent.Kind.QUOTE_CANCEL);
+            writer.publish();
+            stats.withdrawals++;
+            ladderListener.onLadder(symbol, lp, false, tsRecv);
+            return;
         }
         if (options.ladders() && e.expiryNs() == 0 && options.quoteValidityNanos() > 0) {
             e.expiryNs(tsRecv + options.quoteValidityNanos());
@@ -243,6 +304,7 @@ public final class BookDecoder {
         writer.publish();
         if (options.ladders()) {
             stats.ladders++;
+            ladderListener.onLadder(symbol, lp, true, tsRecv);
             return;
         }
         stats.snapshots++;
@@ -285,13 +347,22 @@ public final class BookDecoder {
                 if (options.useRptSeq() && g.isSet(RPT_SEQ) && !checkSequence(symbol, g.getInt(RPT_SEQ))) {
                     continue;
                 }
+                if (!options.entries().accept(g)) {
+                    stats.filtered++;
+                    continue;
+                }
                 if (!symbol.equals(current)) {
+                    String lp = options.lp().lpName(msg, g);
+                    if (lp == null) {
+                        stats.unknownLp++;
+                        continue;
+                    }
                     if (e != null) {
                         writer.publish();
                     }
                     current = symbol;
                     e = writer.begin(tsRecv).kind(RawMdEvent.Kind.INCREMENTAL).symbol(symbol).venueSeq(seq).tsVenue(tsVenue)
-                            .lpName(options.lp().lpName(msg, g));
+                            .lpName(lp);
                 }
                 addEntry(e, g, g.getChar(MD_UPDATE_ACTION) - '0', type, i);
             }

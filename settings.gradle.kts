@@ -10,6 +10,7 @@ include(
     "md-adapter-fix-common",
     "md-adapter-sim",
     "md-adapter-lseg",
+    "md-adapter-360t",
     "md-normaliser",
     "md-engine",
     "md-replay",

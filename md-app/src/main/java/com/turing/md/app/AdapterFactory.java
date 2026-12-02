@@ -4,6 +4,7 @@ import com.turing.md.adapter.VenueAdapter;
 import com.turing.md.adapter.VenueConfig;
 import com.turing.md.adapter.VenueConfigs;
 import com.turing.md.adapter.lseg.LsegMatchingAdapter;
+import com.turing.md.adapter.t360.T360Adapter;
 import com.turing.md.sim.SimAdapter;
 
 import java.util.Map;
@@ -21,7 +22,8 @@ public final class AdapterFactory {
     public static AdapterFactory standard() {
         return new AdapterFactory()
                 .register("sim", SimAdapter::new)
-                .register("lseg", LsegMatchingAdapter::new);
+                .register("lseg", LsegMatchingAdapter::new)
+                .register("360t", T360Adapter::new);
     }
 
     public AdapterFactory register(String type, Function<VenueConfig, VenueAdapter> ctor) {

@@ -54,6 +54,24 @@ venues:
   - id: 2
     name: 360T              # multi-bank platform, one source per LP stream
     symbolFormat: SLASH
+    subscribe: [EURUSD, GBPUSD, USDJPY]
+    connection:
+      host: localhost
+      port: 7000
+      senderCompId: TURINGMD
+      targetCompId: 360T
+      heartbeatSeconds: 30
+    adapter:
+      type: 360t
+      lpSource: PARTY
+      lpRole: 35
+      lpMap: "BANKA.LDN=BankA, BANKB.LDN=BankB"   # provider ids from 360T -> lp names below
+      quoteValidityMs: 2000
+      firmConditions: A
+      quoteSizes: 1m, 5m, 10m
+      quietLpMs: 30000
+      username: TURINGMD
+      passwordRef: env:T360_FIX_PASSWORD
     sizeMultiplier: 1
     sources:
       - name: 360T:BankA
