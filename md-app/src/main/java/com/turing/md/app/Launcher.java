@@ -12,6 +12,7 @@ import java.util.Map;
  *   md-app engine     --config config/md-aggregator.yaml --shard 0
  *   md-app adapter    --config config/md-aggregator.yaml --venue LSEG
  *   md-app gateway    --config config/md-aggregator.yaml        # browser UI + WebSocket
+ *   md-app replicate  --config config/md-aggregator.yaml --role source|sink
  *   md-app devstack   --config config/md-aggregator.yaml        # sim venue + adapter + normaliser + engine
  * </pre>
  */
@@ -43,6 +44,9 @@ public final class Launcher {
                 }
                 new AdapterProcess(config, venue, AdapterFactory.standard()).run();
                 break;
+            case "replicate":
+                new ReplicationProcess(config, opts.getOrDefault("role", "")).run();
+                break;
             case "gateway":
                 new GatewayProcess(config).run();
                 break;
@@ -67,6 +71,7 @@ public final class Launcher {
     }
 
     private static void usage() {
-        System.err.println("usage: md-app <normaliser|engine|adapter|gateway|devstack> --config <file> [--shard n] [--venue name] [--seed n]");
+        System.err.println("usage: md-app <normaliser|engine|adapter|gateway|replicate|devstack> --config <file>"
+                + " [--shard n] [--venue name] [--role source|sink] [--seed n]");
     }
 }

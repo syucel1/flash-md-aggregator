@@ -8,6 +8,7 @@ dependencies {
     implementation(project(":md-normaliser"))
     implementation(project(":md-engine"))
     implementation(project(":md-gateway"))
+    implementation(project(":md-replication"))
     implementation(project(":md-transport-chronicle"))
     implementation(project(":md-adapter-sim"))
     implementation(project(":md-adapter-lseg"))

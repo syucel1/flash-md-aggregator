@@ -34,6 +34,7 @@ Chronicle Queue needs a few `--add-opens/--add-exports` flags on Java 17+. They 
 | `md-replay` | replay tooling, golden tests |
 | `md-gateway` | browser gateway: WebSocket + static UI, JWT entitlements, conflation |
 | `md-client` | library for algos / quant models: local book mirror, views, implied forward curves, resync, conflation |
+| `md-replication` | cross-host replication of md.* streams over TCP (resume, snapshot marks), until OQ-3 is decided |
 | `md-app` | process entry points: `normaliser`, `engine`, `adapter`, `gateway`, `devstack` |
 | `ui/` | trader view (TypeScript, no framework), served by md-gateway |
 | `md-test-support` | shared test helpers (allocation gate etc.) |
@@ -57,6 +58,7 @@ md-app normaliser --config config/md-aggregator.yaml
 md-app engine     --config config/md-aggregator.yaml --shard 0
 md-app adapter    --config config/md-aggregator.yaml --venue LSEG
 md-app gateway    --config config/md-aggregator.yaml
+md-app replicate  --config config/md-aggregator.yaml --role source   # primary; --role sink on the replica
 ```
 
 Venue connections, credentials (`passwordRef: env:...`, never the secret itself) and dialect

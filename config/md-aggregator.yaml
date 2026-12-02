@@ -138,6 +138,18 @@ gateway:
   idleSeconds: 45
   authTimeoutSeconds: 10
 
+replication:                 # md-app replicate --role source | sink (OQ-3: until Chronicle Enterprise)
+  source:
+    port: 9600
+    streams: [md.normalised, md.aggregated.s0]
+    heartbeatMs: 1000
+  sink:
+    host: localhost            # the primary
+    port: 9600
+    streams: [md.normalised, md.aggregated.s0]
+    stateDir: queues/replication
+    deadAfterMs: 5000
+
 devstack:
   pairs: [EURUSD, GBPUSD, USDJPY]
   forwardTenors: SN, 1W, 1M, 3M   # sim streams these as forward books too (empty = spot only)

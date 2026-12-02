@@ -16,6 +16,7 @@ include(
     "md-replay",
     "md-gateway",
     "md-client",
+    "md-replication",
     "md-app",
     "md-test-support",
     "md-bench",
