@@ -7,18 +7,28 @@ The engine consumes `md.normalised`, keeps a book per source, and publishes aggr
 ## 1. Internal structure
 
 ```mermaid
-flowchart LR
-  IN[(md.normalised)] --> R{Shard router<br/>by CcyPair}
+flowchart TB
+  IN[(md.normalised)]:::queue --> R{Tailer filter<br/>by CcyPair}:::norm
   R --> S1
   R --> S2
-  subgraph S1[Shard 1 - pinned thread]
-    SB1[Source books<br/>per source x instrument] --> AB1[Aggregated books<br/>per instrument] --> V1[View calculators] --> P1[Publisher]
+  subgraph S1[Shard 1 - pinned thread - G10]
+    direction LR
+    SB1[Source books]:::engine --> AB1[Aggregated books]:::engine --> V1[View calculators]:::engine --> P1[Publisher]:::dist
   end
-  subgraph S2[Shard 2 - pinned thread]
-    SB2[Source books] --> AB2[Aggregated books] --> V2[View calculators] --> P2[Publisher]
+  subgraph S2[Shard 2 - pinned thread - other pairs]
+    direction LR
+    SB2[Source books]:::engine --> AB2[Aggregated books]:::engine --> V2[View calculators]:::engine --> P2[Publisher]:::dist
   end
-  P1 --> O1[(md.aggregated.s1)]
-  P2 --> O2[(md.aggregated.s2)]
+  P1 --> O1[(md.aggregated.s1)]:::queue
+  P2 --> O2[(md.aggregated.s2)]:::queue
+  classDef venue fill:#fff4e0,stroke:#d97706,color:#78350f
+  classDef adapter fill:#e6fbf7,stroke:#0d9488,color:#134e4a
+  classDef norm fill:#e8f1fe,stroke:#2563eb,color:#1e3a8a
+  classDef queue fill:#f1ecfe,stroke:#7c3aed,color:#4c1d95
+  classDef engine fill:#fde9f2,stroke:#db2777,color:#831843
+  classDef dist fill:#e9fbef,stroke:#16a34a,color:#14532d
+  classDef consumer fill:#f1f5f9,stroke:#64748b,color:#1e293b
+  classDef warn fill:#fef2f2,stroke:#dc2626,color:#7f1d1d
 ```
 
 - **Sharding by currency pair.** Each shard owns all instruments (spot and every forward date) for its pairs. It runs on one pinned, busy-spinning thread with a Chronicle tailer over `md.normalised`, skipping events for other shards. Reading a shared, memory-mapped queue is cheap, so no router process is needed. The "router" is a filter in each tailer.

@@ -115,7 +115,15 @@ turing-md-aggregator/
 
 ```mermaid
 flowchart LR
-  P0[Phase 0<br/>Foundations] --> P1[Phase 1<br/>Spot end-to-end] --> P2[Phase 2<br/>Forwards + algos] --> P3[Phase 3<br/>Production hardening] --> P4[Phase 4<br/>Evolution]
+  P0[Phase 0<br/>Foundations]:::norm --> P1[Phase 1<br/>Spot end-to-end]:::adapter --> P2[Phase 2<br/>Forwards + algos]:::engine --> P3[Phase 3<br/>Production hardening]:::dist --> P4[Phase 4<br/>Evolution]:::queue
+  classDef venue fill:#fff4e0,stroke:#d97706,color:#78350f
+  classDef adapter fill:#e6fbf7,stroke:#0d9488,color:#134e4a
+  classDef norm fill:#e8f1fe,stroke:#2563eb,color:#1e3a8a
+  classDef queue fill:#f1ecfe,stroke:#7c3aed,color:#4c1d95
+  classDef engine fill:#fde9f2,stroke:#db2777,color:#831843
+  classDef dist fill:#e9fbef,stroke:#16a34a,color:#14532d
+  classDef consumer fill:#f1f5f9,stroke:#64748b,color:#1e293b
+  classDef warn fill:#fef2f2,stroke:#dc2626,color:#7f1d1d
 ```
 
 | Phase | Scope | Exit criteria |

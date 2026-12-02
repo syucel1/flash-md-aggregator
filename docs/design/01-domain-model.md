@@ -63,17 +63,25 @@ These rules matter most for correctness:
 
 ```mermaid
 flowchart LR
-  subgraph BankB[BankB FA ladder - offers]
-    R1[1m @ 1.05315]
-    R2[5m @ 1.05316]
-    R3[10m @ 1.05318]
+  subgraph BankB[BankB full-amount ladder - offers]
+    R1[1m @ 1.05315]:::venue
+    R2[5m @ 1.05316]:::venue
+    R3[10m @ 1.05318]:::venue
   end
-  R1 -.-> X{{"Raw total shown<br/>1m+5m+10m = 16m"}}
+  R1 -.-> X{{"Raw total shown<br/>1m + 5m + 10m = 16m"}}:::warn
   R2 -.-> X
   R3 -.-> X
-  R1 --> Y{{"Dealable from BankB<br/>max ONE rung = 10m"}}
+  R1 --> Y{{"Dealable from BankB<br/>max ONE rung = 10m"}}:::dist
   R2 --> Y
   R3 --> Y
+  classDef venue fill:#fff4e0,stroke:#d97706,color:#78350f
+  classDef adapter fill:#e6fbf7,stroke:#0d9488,color:#134e4a
+  classDef norm fill:#e8f1fe,stroke:#2563eb,color:#1e3a8a
+  classDef queue fill:#f1ecfe,stroke:#7c3aed,color:#4c1d95
+  classDef engine fill:#fde9f2,stroke:#db2777,color:#831843
+  classDef dist fill:#e9fbef,stroke:#16a34a,color:#14532d
+  classDef consumer fill:#f1f5f9,stroke:#64748b,color:#1e293b
+  classDef warn fill:#fef2f2,stroke:#dc2626,color:#7f1d1d
 ```
 
 ## 4. Canonical market data events

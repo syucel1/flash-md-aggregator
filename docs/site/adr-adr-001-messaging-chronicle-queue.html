@@ -1,49 +1,154 @@
 <!DOCTYPE html>
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ADR-001: Chronicle Queue for messaging in phase 1, Aeron as the target</title>
-<style>:root { --fg:#1d2230; --muted:#5b6475; --line:#d9dde5; --accent:#1f5fa8; --bg-soft:#f5f7fa; }
-* { box-sizing: border-box; }
-body { margin:0; font-family:"Segoe UI",Helvetica,Arial,sans-serif; color:var(--fg); line-height:1.6; font-size:15px; }
-.sidebar { position:fixed; top:0; left:0; bottom:0; width:260px; overflow-y:auto; padding:20px 16px; background:var(--bg-soft); border-right:1px solid var(--line); font-size:14px; }
-.sidebar .brand { display:block; font-weight:600; color:var(--fg); text-decoration:none; margin-bottom:14px; }
-.sidebar ul { list-style:none; padding:0; margin:0; }
-.sidebar li a { display:block; padding:5px 8px; border-radius:4px; color:var(--muted); text-decoration:none; }
-.sidebar li a:hover { background:#e8ecf2; color:var(--fg); }
-.sidebar li a.current { background:#e1e9f5; color:var(--accent); font-weight:600; }
-.content { margin-left:260px; max-width:980px; padding:28px 44px 60px; }
-.print-doc .content { margin-left:0; max-width:none; padding:0; }
-h1 { font-size:28px; border-bottom:2px solid var(--line); padding-bottom:8px; margin-top:0; }
-h2 { font-size:21px; margin-top:34px; border-bottom:1px solid var(--line); padding-bottom:4px; }
-h3 { font-size:17px; margin-top:24px; }
-a { color:var(--accent); }
-code { font-family:Consolas,"Cascadia Mono",Menlo,monospace; font-size:13px; background:var(--bg-soft); padding:1px 4px; border-radius:3px; }
-pre { background:var(--bg-soft); border:1px solid var(--line); border-radius:6px; padding:12px 14px; overflow-x:auto; line-height:1.45; }
-pre code { background:none; padding:0; font-size:12.5px; }
-table { border-collapse:collapse; width:100%; margin:14px 0; font-size:13.5px; }
-th, td { border:1px solid var(--line); padding:6px 9px; text-align:left; vertical-align:top; }
-th { background:var(--bg-soft); }
-blockquote { margin:14px 0; padding:8px 14px; border-left:4px solid var(--accent); background:#eef3fa; color:#26354d; }
-blockquote p { margin:4px 0; }
-div.mermaid { text-align:center; margin:18px 0; }
-div.mermaid svg { max-width:100%; height:auto; }
-footer { margin-top:50px; font-size:12px; color:var(--muted); border-top:1px solid var(--line); padding-top:10px; }
-.cover { height:85vh; display:flex; flex-direction:column; justify-content:center; }
-.cover h1 { font-size:40px; border:none; }
-.cover .subtitle { font-size:22px; color:var(--muted); margin:0; }
-.cover .meta { margin-top:24px; color:var(--muted); }
-@media print {
-  body { font-size:11pt; }
-  .sidebar, footer { display:none; }
-  .content { margin:0; padding:0; max-width:none; }
-  .cover, .toc, .chapter { page-break-after:always; }
-  h1, h2, h3 { page-break-after:avoid; }
-  pre, table, div.mermaid, blockquote { page-break-inside:avoid; }
-  pre, pre code { white-space:pre-wrap; word-break:break-word; }
-  a { color:inherit; text-decoration:none; }
+<title>ADR-001: Chronicle Queue for messaging in phase 1, Aeron as the target · Turing MD Aggregator</title>
+<style>:root {
+  --bg:#0b0f15; --bg-2:#0f141c; --panel:#121924; --panel-2:#161f2c; --line:#212b3a; --line-2:#2c3849;
+  --fg:#e6edf3; --fg-2:#b6c2d1; --muted:#7f8ea3; --accent:#60a5fa; --accent-2:#a78bfa;
+  --code-bg:#0d131c; --radius:12px;
+  --c-venue:#f5a524; --c-adapter:#2dd4bf; --c-norm:#60a5fa; --c-queue:#a78bfa;
+  --c-engine:#f472b6; --c-dist:#4ade80; --c-consumer:#94a3b8; --c-warn:#f87171;
+  --sans: Inter, "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Code", Consolas, Menlo, monospace;
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; scroll-padding-top:76px; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:var(--sans); font-size:15.5px; line-height:1.7; -webkit-font-smoothing:antialiased; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+::selection { background:#2b4a75; }
+
+.acc-venue { --acc:var(--c-venue); } .acc-adapter { --acc:var(--c-adapter); } .acc-norm { --acc:var(--c-norm); }
+.acc-queue { --acc:var(--c-queue); } .acc-engine { --acc:var(--c-engine); } .acc-dist { --acc:var(--c-dist); }
+.acc-consumer { --acc:var(--c-consumer); } .acc-warn { --acc:var(--c-warn); }
+
+/* progress + top bar */
+.progress { position:fixed; top:0; left:0; height:3px; width:0; z-index:60; background:linear-gradient(90deg,var(--c-adapter),var(--c-norm),var(--c-queue),var(--c-engine)); }
+.topbar { position:sticky; top:0; z-index:50; height:60px; display:flex; align-items:center; gap:14px; padding:0 22px;
+  background:rgba(11,15,21,.82); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+.logo { display:flex; align-items:center; gap:10px; color:var(--fg); font-weight:650; letter-spacing:.2px; }
+.logo:hover { text-decoration:none; }
+.logo-mark { width:22px; height:22px; border-radius:6px; background:conic-gradient(from 210deg,var(--c-adapter),var(--c-norm),var(--c-queue),var(--c-engine),var(--c-venue),var(--c-adapter)); box-shadow:0 0 0 3px rgba(96,165,250,.12); }
+.pill { font-size:12px; color:var(--fg-2); border:1px solid var(--line-2); border-radius:999px; padding:2px 10px; background:var(--panel); }
+.spacer { flex:1; }
+.top-link { font-size:13.5px; color:var(--fg); border:1px solid var(--line-2); border-radius:8px; padding:6px 12px; background:var(--panel); }
+.top-link:hover { border-color:var(--accent); text-decoration:none; }
+.menu { display:none; background:none; border:1px solid var(--line-2); color:var(--fg); border-radius:8px; padding:4px 9px; font-size:16px; cursor:pointer; }
+
+/* layout */
+.layout { display:grid; grid-template-columns:280px minmax(0,1fr) 240px; max-width:1560px; margin:0 auto; }
+body.home .layout { grid-template-columns:280px minmax(0,1fr); }
+.sidebar { position:sticky; top:60px; height:calc(100vh - 60px); overflow-y:auto; padding:20px 14px 40px; border-right:1px solid var(--line); }
+.sidebar ul { list-style:none; margin:0; padding:0; }
+.nav-group { margin:22px 10px 8px; font-size:11.5px; font-weight:650; letter-spacing:1.1px; text-transform:uppercase; color:var(--muted); }
+.nav-home, .nav-link { display:flex; gap:10px; align-items:baseline; padding:7px 10px; border-radius:8px; color:var(--fg-2); font-size:14px; line-height:1.4; border-left:2px solid transparent; }
+.nav-home { margin-top:14px; }
+.nav-link .num { flex:none; min-width:30px; font-family:var(--mono); font-size:11.5px; color:var(--acc,var(--muted)); }
+.nav-home:hover, .nav-link:hover { background:var(--panel); color:var(--fg); text-decoration:none; }
+.nav-home.current, .nav-link.current { background:var(--panel-2); color:var(--fg); border-left-color:var(--acc,var(--accent)); }
+.search input { width:100%; padding:9px 12px; border-radius:9px; border:1px solid var(--line-2); background:var(--panel); color:var(--fg); font:inherit; font-size:13.5px; outline:none; }
+.search input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(96,165,250,.15); }
+.results { margin-top:6px !important; }
+.results a { display:block; padding:6px 10px; border-radius:7px; font-size:13px; color:var(--fg-2); }
+.results a:hover { background:var(--panel); text-decoration:none; }
+.results .r-doc { font-family:var(--mono); font-size:11px; color:var(--muted); margin-right:8px; }
+
+.content { min-width:0; padding:34px 56px 80px; }
+.toc { position:sticky; top:60px; height:calc(100vh - 60px); overflow-y:auto; padding:34px 18px 40px 6px; font-size:13px; }
+.toc-title { font-size:11.5px; font-weight:650; letter-spacing:1.1px; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+.toc ul { list-style:none; margin:0; padding:0; border-left:1px solid var(--line); }
+.toc a { display:block; padding:4px 12px; color:var(--muted); margin-left:-1px; border-left:2px solid transparent; line-height:1.45; }
+.toc li.l3 a { padding-left:24px; font-size:12.5px; }
+.toc a:hover { color:var(--fg); text-decoration:none; }
+.toc a.active { color:var(--fg); border-left-color:var(--acc,var(--accent)); }
+
+/* typography */
+.crumb { display:flex; gap:10px; align-items:center; margin-bottom:10px; font-family:var(--mono); font-size:12px; color:var(--muted); }
+h1 { font-size:34px; line-height:1.25; margin:4px 0 18px; letter-spacing:-.4px; font-weight:700; }
+body.doc h1 { background:linear-gradient(90deg,var(--fg) 40%,var(--acc,var(--accent))); -webkit-background-clip:text; background-clip:text; color:transparent; }
+h2 { font-size:23px; margin:46px 0 14px; padding-top:6px; letter-spacing:-.2px; font-weight:650; border-top:1px solid var(--line); padding-top:26px; }
+h3 { font-size:17.5px; margin:30px 0 10px; color:var(--fg); font-weight:620; }
+h2 + h3 { margin-top:16px; }
+p, li { color:var(--fg-2); }
+strong { color:var(--fg); font-weight:620; }
+hr { border:none; border-top:1px solid var(--line); margin:30px 0; }
+
+code { font-family:var(--mono); font-size:.86em; background:#18212e; color:#e9c46a; padding:1.5px 6px; border-radius:5px; border:1px solid #223044; }
+pre { position:relative; background:var(--code-bg); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; overflow-x:auto; line-height:1.55; box-shadow:inset 0 1px 0 rgba(255,255,255,.02); }
+pre code { background:none; border:none; padding:0; color:#d6deea; font-size:13px; }
+div.sourceCode { margin:16px 0; }
+pre.sourceCode::before { content:attr(class); }
+pre.sourceCode::before { position:absolute; top:8px; right:12px; font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); content:""; }
+pre.java::before { content:"java"; } pre.json::before { content:"json"; } pre.bash::before { content:"bash"; }
+code.sourceCode > span > a:first-child { display:none; }
+.sourceCode .kw, .sourceCode .cf { color:#c792ea; } .sourceCode .dt { color:#82aaff; } .sourceCode .st, .sourceCode .ch { color:#a5e075; }
+.sourceCode .dv, .sourceCode .fl, .sourceCode .bn { color:#f78c6c; } .sourceCode .co, .sourceCode .do { color:#6b7a90; font-style:italic; }
+.sourceCode .fu { color:#7fdbca; } .sourceCode .op { color:#89ddff; } .sourceCode .at, .sourceCode .an { color:#ffcb6b; }
+.sourceCode .im, .sourceCode .bu, .sourceCode .ex, .sourceCode .cn { color:#82aaff; } .sourceCode .va { color:#eeffff; }
+
+table { width:100%; border-collapse:separate; border-spacing:0; margin:18px 0; font-size:14px; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; display:block; overflow-x:auto; }
+thead th { background:var(--panel-2); color:var(--fg); font-weight:620; font-size:12.5px; letter-spacing:.3px; text-transform:uppercase; }
+th, td { padding:10px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+tbody tr:last-child td { border-bottom:none; }
+tbody tr:nth-child(even) td { background:rgba(255,255,255,.015); }
+tbody tr:hover td { background:rgba(96,165,250,.05); }
+td { color:var(--fg-2); }
+
+blockquote { margin:18px 0; padding:12px 18px; border:1px solid var(--line); border-left:3px solid var(--acc,var(--accent)); border-radius:10px; background:linear-gradient(90deg,rgba(96,165,250,.07),transparent 70%); }
+blockquote p { margin:4px 0; color:var(--fg-2); }
+.crumb + h1 + blockquote { font-size:13.5px; }
+
+/* diagrams */
+figure.diagram { margin:22px 0; padding:22px; background:radial-gradient(ellipse at top,#131c29 0%,var(--bg-2) 70%); border:1px solid var(--line); border-radius:16px; text-align:center; overflow-x:auto; }
+figure.diagram svg { max-width:100%; height:auto; }
+
+/* chips, pager, footer */
+.chip { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; font-family:var(--sans); font-size:12px; color:var(--fg-2); border:1px solid var(--line-2); border-radius:999px; background:var(--panel); }
+.chip::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--acc,var(--accent)); box-shadow:0 0 8px var(--acc,var(--accent)); }
+.pager { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:56px; }
+.pager-card { display:flex; flex-direction:column; gap:4px; padding:16px 18px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); }
+.pager-card:hover { border-color:var(--accent); text-decoration:none; }
+.pager-card.next { text-align:right; }
+.pager-label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+.pager-title { color:var(--fg); font-weight:600; }
+footer { margin-top:40px; padding-top:16px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted); }
+
+/* landing */
+.hero { position:relative; padding:46px 44px 38px; margin:6px 0 10px; border:1px solid var(--line); border-radius:20px; overflow:hidden;
+  background:radial-gradient(900px 300px at 0% 0%,rgba(45,212,191,.13),transparent 60%),
+             radial-gradient(700px 300px at 100% 0%,rgba(167,139,250,.16),transparent 60%),
+             radial-gradient(600px 300px at 60% 120%,rgba(244,114,182,.10),transparent 60%), var(--bg-2); }
+.eyebrow { font-family:var(--mono); font-size:12px; color:var(--c-adapter); letter-spacing:.6px; text-transform:uppercase; }
+.hero h1 { font-size:46px; margin:10px 0 12px; letter-spacing:-1px; background:linear-gradient(90deg,#fff,#b9c7ff 60%,#f0abfc); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.lead { max-width:760px; font-size:17px; color:var(--fg-2); }
+.hero-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:26px 0 18px; }
+.hero-stats div { padding:14px 16px; border:1px solid var(--line-2); border-radius:12px; background:rgba(11,15,21,.55); }
+.hero-stats b { display:block; color:var(--fg); font-size:14.5px; font-weight:620; }
+.hero-stats span { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; }
+.legend { display:flex; flex-wrap:wrap; gap:8px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:16px; margin:16px 0 10px; }
+.card { position:relative; display:flex; flex-direction:column; gap:6px; padding:20px 20px 22px; border:1px solid var(--line); border-radius:16px; background:var(--panel); overflow:hidden; transition:transform .15s ease,border-color .15s ease; }
+.card::before { content:""; position:absolute; inset:0 0 auto 0; height:3px; background:var(--acc); }
+.card::after { content:""; position:absolute; right:-40px; top:-40px; width:120px; height:120px; border-radius:50%; background:var(--acc); opacity:.07; }
+.card:hover { transform:translateY(-2px); border-color:var(--acc); text-decoration:none; }
+.card-num { font-family:var(--mono); font-size:12px; color:var(--acc); }
+.card-title { color:var(--fg); font-size:17px; font-weight:640; }
+.card-desc { color:var(--muted); font-size:13.5px; line-height:1.55; }
+
+/* responsive */
+@media (max-width:1200px) { .layout { grid-template-columns:260px minmax(0,1fr); } .toc { display:none; } }
+@media (max-width:860px) {
+  .layout, body.home .layout { grid-template-columns:minmax(0,1fr); }
+  .menu { display:inline-block; }
+  .sidebar { display:none; position:fixed; top:60px; left:0; width:290px; z-index:40; background:var(--bg); }
+  body.nav-open .sidebar { display:block; }
+  .content { padding:24px 20px 60px; }
+  .hero { padding:30px 22px; } .hero h1 { font-size:34px; } .hero-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pill { display:none; }
 }
 </style></head>
-<body><nav class="sidebar"><a class="brand" href="index.html">Turing MD Aggregator</a><ul><li><a href="00-overview.html">00: Overview and scope</a></li><li><a href="01-domain-model.html">01: Domain model</a></li><li><a href="02-venue-adapters-normalisation.html">02: Venue adapters and normalisation</a></li><li><a href="03-aggregation-engine.html">03: Aggregation engine</a></li><li><a href="04-messaging-distribution.html">04: Messaging and distribution</a></li><li><a href="05-nfr-ops-roadmap.html">05: Non-functional requirements, operations and roadmap</a></li><li><a href="adr-adr-001-messaging-chronicle-queue.html" class="current">ADR-001: Chronicle Queue for messaging in phase 1, Aeron as the target</a></li><li><a href="adr-adr-002-normalise-then-aggregate.html">ADR-002: Separate normalisation from aggregation with a persisted queue</a></li></ul></nav><main class="content"><h1 id="adr-001-chronicle-queue-for-messaging-in-phase-1-aeron-as-the-target">ADR-001:
+<body class="doc acc-venue"><div class="progress" style="width: 0%;"></div><header class="topbar"><button class="menu" aria-label="Toggle navigation" onclick="document.body.classList.toggle('nav-open')">☰</button><a class="logo" href="index.html"><span class="logo-mark"></span>Turing MD Aggregator</a><span class="pill">Design · Draft v0.1</span><span class="spacer"></span><a class="top-link" href="../pdf/turing-md-aggregator-design.pdf">Download PDF</a></header>
+<div class="layout"><nav class="sidebar" aria-label="Documentation"><div class="search"><input id="q" type="search" placeholder="Search headings..." autocomplete="off"><ul id="results" class="results"></ul></div><a class="nav-home" href="index.html">Home</a><div class="nav-group">Design</div><ul><li><a class="nav-link acc-consumer" href="00-overview.html"><span class="num">00</span><span>Overview and scope</span></a></li><li><a class="nav-link acc-norm" href="01-domain-model.html"><span class="num">01</span><span>Domain model</span></a></li><li><a class="nav-link acc-adapter" href="02-venue-adapters-normalisation.html"><span class="num">02</span><span>Venue adapters and normalisation</span></a></li><li><a class="nav-link acc-engine" href="03-aggregation-engine.html"><span class="num">03</span><span>Aggregation engine</span></a></li><li><a class="nav-link acc-queue" href="04-messaging-distribution.html"><span class="num">04</span><span>Messaging and distribution</span></a></li><li><a class="nav-link acc-dist" href="05-nfr-ops-roadmap.html"><span class="num">05</span><span>Non-functional requirements, operations and roadmap</span></a></li></ul><div class="nav-group">Decisions</div><ul><li><a class="nav-link current acc-venue" href="adr-adr-001-messaging-chronicle-queue.html"><span class="num">ADR-001</span><span>Chronicle Queue for messaging in phase 1, Aeron as the target</span></a></li><li><a class="nav-link acc-venue" href="adr-adr-002-normalise-then-aggregate.html"><span class="num">ADR-002</span><span>Separate normalisation from aggregation with a persisted queue</span></a></li></ul><div class="nav-group">Downloads</div><ul><li><a class="nav-link" href="../pdf/turing-md-aggregator-design.pdf"><span class="num">PDF</span><span>Full design</span></a></li></ul></nav><main class="content"><div class="crumb"><span class="chip acc-venue">Decisions</span><span>ADR-001</span></div><h1 id="adr-001-chronicle-queue-for-messaging-in-phase-1-aeron-as-the-target">ADR-001:
 Chronicle Queue for messaging in phase 1, Aeron as the target</h1>
 <blockquote>
 <p><strong>Status:</strong> Proposed · <strong>Date:</strong> 2026-12-02
@@ -145,9 +250,42 @@ revisit)</h2>
 <li>Latency measurements show the replication hop dominates the algo
 path budget.</li>
 </ul>
-
-<footer>Generated from Markdown sources in <code>docs/</code> on 2026-12-02 13:15. Edit the Markdown, not this file.</footer>
-</main>
+<div class="pager"><a class="pager-card prev" href="05-nfr-ops-roadmap.html"><span class="pager-label">Previous</span><span class="pager-title">05: Non-functional requirements, operations and roadmap</span></a><a class="pager-card next" href="adr-adr-002-normalise-then-aggregate.html"><span class="pager-label">Next</span><span class="pager-title">ADR-002: Separate normalisation from aggregation with a persisted queue</span></a></div>
+<footer>Generated from the Markdown sources in <code>docs/</code> · 2026-12-02 13:53</footer></main><aside class="toc"><div class="toc-title">On this page</div><ul><li class="l2"><a href="#context">Context</a></li><li class="l2"><a href="#decision">Decision</a></li><li class="l2"><a href="#alternatives-considered">Alternatives considered</a></li><li class="l2"><a href="#consequences">Consequences</a></li><li class="l2"><a href="#migration-triggers-when-to-revisit">Migration triggers (when to
+revisit)</a></li></ul></aside></div>
+<script>window.__SEARCH_INDEX = [{"d": "00", "t": "00: Overview and scope", "u": "00-overview.html"}, {"d": "01", "t": "01: Domain model", "u": "01-domain-model.html"}, {"d": "02", "t": "02: Venue adapters and normalisation", "u": "02-venue-adapters-normalisation.html"}, {"d": "03", "t": "03: Aggregation engine", "u": "03-aggregation-engine.html"}, {"d": "04", "t": "04: Messaging and distribution", "u": "04-messaging-distribution.html"}, {"d": "05", "t": "05: Non-functional requirements, operations and roadmap", "u": "05-nfr-ops-roadmap.html"}, {"d": "ADR-001", "t": "ADR-001: Chronicle Queue for messaging in phase 1, Aeron as the target", "u": "adr-adr-001-messaging-chronicle-queue.html"}, {"d": "ADR-002", "t": "ADR-002: Separate normalisation from aggregation with a persisted queue", "u": "adr-adr-002-normalise-then-aggregate.html"}, {"d": "00", "t": "1. Context", "u": "00-overview.html#1-context"}, {"d": "00", "t": "2. How this compares\nwith industry practice", "u": "00-overview.html#2-how-this-compares-with-industry-practice"}, {"d": "00", "t": "3. Goals", "u": "00-overview.html#3-goals"}, {"d": "00", "t": "4. Non-goals (phase 1)", "u": "00-overview.html#4-non-goals-phase-1"}, {"d": "00", "t": "5. Consumers", "u": "00-overview.html#5-consumers"}, {"d": "00", "t": "6. Architecture at a glance", "u": "00-overview.html#6-architecture-at-a-glance"}, {"d": "00", "t": "6.1 Layered view", "u": "00-overview.html#61-layered-view"}, {"d": "00", "t": "6.2 Data flow", "u": "00-overview.html#62-data-flow"}, {"d": "00", "t": "7. Design principles", "u": "00-overview.html#7-design-principles"}, {"d": "00", "t": "8. Technology baseline", "u": "00-overview.html#8-technology-baseline"}, {"d": "00", "t": "9. Glossary", "u": "00-overview.html#9-glossary"}, {"d": "00", "t": "10. Open questions", "u": "00-overview.html#10-open-questions"}, {"d": "01", "t": "1. Identifiers", "u": "01-domain-model.html#1-identifiers"}, {"d": "01", "t": "1.1 Why the value date\nis part of the key", "u": "01-domain-model.html#11-why-the-value-date-is-part-of-the-key"}, {"d": "01", "t": "2. Prices and quantities", "u": "01-domain-model.html#2-prices-and-quantities"}, {"d": "01", "t": "3. Liquidity attributes", "u": "01-domain-model.html#3-liquidity-attributes"}, {"d": "01", "t": "3.1 Additivity rules", "u": "01-domain-model.html#31-additivity-rules"}, {"d": "01", "t": "4. Canonical market data\nevents", "u": "01-domain-model.html#4-canonical-market-data-events"}, {"d": "01", "t": "4.1 Header (all events)", "u": "01-domain-model.html#41-header-all-events"}, {"d": "01", "t": "4.2 Event types", "u": "01-domain-model.html#42-event-types"}, {"d": "01", "t": "5. Forwards", "u": "01-domain-model.html#5-forwards"}, {"d": "01", "t": "6. Time", "u": "01-domain-model.html#6-time"}, {"d": "01", "t": "7. Aggregated output model\n(summary)", "u": "01-domain-model.html#7-aggregated-output-model-summary"}, {"d": "01", "t": "8. Reference data", "u": "01-domain-model.html#8-reference-data"}, {"d": "01", "t": "9. Open questions", "u": "01-domain-model.html#9-open-questions"}, {"d": "02", "t": "1. Responsibilities", "u": "02-venue-adapters-normalisation.html#1-responsibilities"}, {"d": "02", "t": "2. Process topology", "u": "02-venue-adapters-normalisation.html#2-process-topology"}, {"d": "02", "t": "3. Adapter SPI", "u": "02-venue-adapters-normalisation.html#3-adapter-spi"}, {"d": "02", "t": "4. Feed handling patterns", "u": "02-venue-adapters-normalisation.html#4-feed-handling-patterns"}, {"d": "02", "t": "4.3\nRequest-for-stream / RFQ-style forwards", "u": "02-venue-adapters-normalisation.html#43-request-for-stream--rfq-style-forwards"}, {"d": "02", "t": "5. Normaliser pipeline", "u": "02-venue-adapters-normalisation.html#5-normaliser-pipeline"}, {"d": "02", "t": "5.1 Tenor and value-date\nresolution", "u": "02-venue-adapters-normalisation.html#51-tenor-and-value-date-resolution"}, {"d": "02", "t": "6. Subscription management", "u": "02-venue-adapters-normalisation.html#6-subscription-management"}, {"d": "02", "t": "7. Staleness and source\nhealth", "u": "02-venue-adapters-normalisation.html#7-staleness-and-source-health"}, {"d": "02", "t": "8. Off-market filter", "u": "02-venue-adapters-normalisation.html#8-off-market-filter"}, {"d": "02", "t": "9. Phase-1 venue notes", "u": "02-venue-adapters-normalisation.html#9-phase-1-venue-notes"}, {"d": "02", "t": "10. Open questions", "u": "02-venue-adapters-normalisation.html#10-open-questions"}, {"d": "03", "t": "1. Internal structure", "u": "03-aggregation-engine.html#1-internal-structure"}, {"d": "03", "t": "2. Source books", "u": "03-aggregation-engine.html#2-source-books"}, {"d": "03", "t": "3. Aggregated book", "u": "03-aggregation-engine.html#3-aggregated-book"}, {"d": "03", "t": "3.1 Level structure", "u": "03-aggregation-engine.html#31-level-structure"}, {"d": "03", "t": "3.2 Incremental maintenance", "u": "03-aggregation-engine.html#32-incremental-maintenance"}, {"d": "03", "t": "3.3 Depth limits", "u": "03-aggregation-engine.html#33-depth-limits"}, {"d": "03", "t": "4. Derived views", "u": "03-aggregation-engine.html#4-derived-views"}, {"d": "03", "t": "4.1 Best executable\nfor size: combined view", "u": "03-aggregation-engine.html#41-best-executable-for-size-combined-view"}, {"d": "03", "t": "5. Ranking within a price\nlevel", "u": "03-aggregation-engine.html#5-ranking-within-a-price-level"}, {"d": "03", "t": "6. Duplicate\nliquidity (same LP via several venues)", "u": "03-aggregation-engine.html#6-duplicate-liquidity-same-lp-via-several-venues"}, {"d": "03", "t": "7. Eligibility, stale\nand crossed markets", "u": "03-aggregation-engine.html#7-eligibility-stale-and-crossed-markets"}, {"d": "03", "t": "8. Event batching and\npublication", "u": "03-aggregation-engine.html#8-event-batching-and-publication"}, {"d": "03", "t": "9. Worked example:\nEUR/USD spot, offer side", "u": "03-aggregation-engine.html#9-worked-example-eurusd-spot-offer-side"}, {"d": "03", "t": "10. Performance targets\n(engine only)", "u": "03-aggregation-engine.html#10-performance-targets-engine-only"}, {"d": "03", "t": "11. Open questions", "u": "03-aggregation-engine.html#11-open-questions"}, {"d": "04", "t": "1. Messaging choice in one\nparagraph", "u": "04-messaging-distribution.html#1-messaging-choice-in-one-paragraph"}, {"d": "04", "t": "2. Queue inventory", "u": "04-messaging-distribution.html#2-queue-inventory"}, {"d": "04", "t": "3. Deployment topology", "u": "04-messaging-distribution.html#3-deployment-topology"}, {"d": "04", "t": "4. Message encoding and\nschemas", "u": "04-messaging-distribution.html#4-message-encoding-and-schemas"}, {"d": "04", "t": "5. Transport\nabstraction (preparing for Aeron)", "u": "04-messaging-distribution.html#5-transport-abstraction-preparing-for-aeron"}, {"d": "04", "t": "6. Consumer interfaces", "u": "04-messaging-distribution.html#6-consumer-interfaces"}, {"d": "04", "t": "6.1 Algos and\nquant models: md-client Java library", "u": "04-messaging-distribution.html#61-algos-and-quant-models-md-client-java-library"}, {"d": "04", "t": "6.2 Trader browser view: GUI\ngateway", "u": "04-messaging-distribution.html#62-trader-browser-view-gui-gateway"}, {"d": "04", "t": "7. Recording, export and\nreplay", "u": "04-messaging-distribution.html#7-recording-export-and-replay"}, {"d": "04", "t": "8. Open questions", "u": "04-messaging-distribution.html#8-open-questions"}, {"d": "05", "t": "1. Latency budget", "u": "05-nfr-ops-roadmap.html#1-latency-budget"}, {"d": "05", "t": "2. Throughput and capacity", "u": "05-nfr-ops-roadmap.html#2-throughput-and-capacity"}, {"d": "05", "t": "3. Availability and DR", "u": "05-nfr-ops-roadmap.html#3-availability-and-dr"}, {"d": "05", "t": "4. Runtime and host tuning", "u": "05-nfr-ops-roadmap.html#4-runtime-and-host-tuning"}, {"d": "05", "t": "5. Testing strategy", "u": "05-nfr-ops-roadmap.html#5-testing-strategy"}, {"d": "05", "t": "6. Observability and\noperations", "u": "05-nfr-ops-roadmap.html#6-observability-and-operations"}, {"d": "05", "t": "7. Security and compliance", "u": "05-nfr-ops-roadmap.html#7-security-and-compliance"}, {"d": "05", "t": "8. Codebase structure\n(Gradle multi-module)", "u": "05-nfr-ops-roadmap.html#8-codebase-structure-gradle-multi-module"}, {"d": "05", "t": "9. Delivery roadmap", "u": "05-nfr-ops-roadmap.html#9-delivery-roadmap"}, {"d": "05", "t": "10. Consolidated open\nquestions", "u": "05-nfr-ops-roadmap.html#10-consolidated-open-questions"}, {"d": "05", "t": "11. Next steps", "u": "05-nfr-ops-roadmap.html#11-next-steps"}, {"d": "ADR-001", "t": "Context", "u": "adr-adr-001-messaging-chronicle-queue.html#context"}, {"d": "ADR-001", "t": "Decision", "u": "adr-adr-001-messaging-chronicle-queue.html#decision"}, {"d": "ADR-001", "t": "Alternatives considered", "u": "adr-adr-001-messaging-chronicle-queue.html#alternatives-considered"}, {"d": "ADR-001", "t": "Consequences", "u": "adr-adr-001-messaging-chronicle-queue.html#consequences"}, {"d": "ADR-001", "t": "Migration triggers (when to\nrevisit)", "u": "adr-adr-001-messaging-chronicle-queue.html#migration-triggers-when-to-revisit"}, {"d": "ADR-002", "t": "Context", "u": "adr-adr-002-normalise-then-aggregate.html#context"}, {"d": "ADR-002", "t": "Decision", "u": "adr-adr-002-normalise-then-aggregate.html#decision"}, {"d": "ADR-002", "t": "Consequences", "u": "adr-adr-002-normalise-then-aggregate.html#consequences"}];</script>
+<script>
+(function() {
+  var bar = document.querySelector('.progress');
+  function onScroll() {
+    var h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+    if (bar) bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  document.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  if (links.length && 'IntersectionObserver' in window) {
+    var map = {}; links.forEach(function(a) { map[a.getAttribute('href').slice(1)] = a; });
+    var obs = new IntersectionObserver(function(entries) {
+      entries.forEach(function(e) {
+        if (e.isIntersecting) { links.forEach(function(a) { a.classList.remove('active'); });
+          var a = map[e.target.id]; if (a) a.classList.add('active'); }
+      });
+    }, { rootMargin: '0px 0px -75% 0px' });
+    Object.keys(map).forEach(function(id) { var el = document.getElementById(id); if (el) obs.observe(el); });
+  }
+  var q = document.getElementById('q'), res = document.getElementById('results');
+  var IDX = window.__SEARCH_INDEX || [];
+  if (q) q.addEventListener('input', function() {
+    var v = q.value.trim().toLowerCase(); res.innerHTML = '';
+    if (v.length < 2) return;
+    IDX.filter(function(e) { return e.t.toLowerCase().indexOf(v) >= 0; }).slice(0, 12).forEach(function(e) {
+      var li = document.createElement('li'), a = document.createElement('a');
+      a.href = e.u; a.innerHTML = '<span class="r-doc"></span><span class="r-t"></span>';
+      a.firstChild.textContent = e.d; a.lastChild.textContent = e.t; li.appendChild(a); res.appendChild(li);
+    });
+  });
+})();
+</script>
 
 
 </body></html>

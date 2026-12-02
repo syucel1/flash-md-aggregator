@@ -26,22 +26,34 @@ Conventions:
 ## 3. Deployment topology
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph HA[Host A - md-primary]
-    AD[Venue adapters] --> RQ[(raw.*)] --> NO[Normaliser] --> NQ[(md.normalised)] --> EN[Engine shards] --> AQ[(md.aggregated.*)]
-    AQ --> GW[GUI gateway]
+    direction LR
+    AD[Venue adapters]:::adapter --> RQ[(raw.*)]:::queue --> NO[Normaliser]:::norm --> NQ[(md.normalised)]:::queue --> EN[Engine shards]:::engine --> AQ[(md.aggregated.*)]:::queue
+  end
+  subgraph HG[GUI tier]
+    direction LR
+    GW[GUI gateway<br/>conflation]:::dist -- WebSocket --> BR[Trader browsers]:::consumer
   end
   subgraph HB[Host B - algo / quant]
-    AQB[(md.aggregated.*<br/>replica)] --> ALG[Algos / quant models]
+    direction LR
+    AQB[(md.aggregated.*<br/>replica)]:::queue --> ALG[Algos / quant models]:::consumer
   end
   subgraph HC[Host C - DR / research]
-    NQC[(md.normalised<br/>replica)]
-    AQC[(md.aggregated.*<br/>replica)]
+    direction LR
+    NQC[(md.normalised<br/>replica)]:::queue ~~~ AQC[(md.aggregated.*<br/>replica)]:::queue
   end
-  AQ == CQ Enterprise replication ==> AQB
-  NQ == replication ==> NQC
-  AQ == replication ==> AQC
-  GW -- WebSocket --> BR[Trader browsers]
+  HA -- tail md.aggregated --> HG
+  HA == CQ Enterprise replication ==> HB
+  HA == replication ==> HC
+  classDef venue fill:#fff4e0,stroke:#d97706,color:#78350f
+  classDef adapter fill:#e6fbf7,stroke:#0d9488,color:#134e4a
+  classDef norm fill:#e8f1fe,stroke:#2563eb,color:#1e3a8a
+  classDef queue fill:#f1ecfe,stroke:#7c3aed,color:#4c1d95
+  classDef engine fill:#fde9f2,stroke:#db2777,color:#831843
+  classDef dist fill:#e9fbef,stroke:#16a34a,color:#14532d
+  classDef consumer fill:#f1f5f9,stroke:#64748b,color:#1e293b
+  classDef warn fill:#fef2f2,stroke:#dc2626,color:#7f1d1d
 ```
 
 - **Phase-1 minimum (no Enterprise licence):** everything, including algos, runs on Host A, and research reads archived files. This works, but means algos share a host with the market data pipeline.

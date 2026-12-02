@@ -68,31 +68,86 @@ This design follows the established FX aggregator pattern. Commercial examples i
 
 ## 6. Architecture at a glance
 
+### 6.1 Layered view
+
+Each layer depends only on the layer beneath it. Colours are used the same way in every diagram in this design: **amber** = venues, **teal** = connectivity, **blue** = normalisation, **purple** = queues/messaging, **pink** = aggregation, **green** = distribution, **grey** = consumers.
+
 ```mermaid
 flowchart TB
-  subgraph Venues
-    V1[360T<br/>FIX]
-    V2[LSEG Matching<br/>FIX]
-    V3[ECN / CLOB<br/>FIX / ITCH]
-    V4[Bank streams<br/>FIX]
+  subgraph L1[Consumers]
+    direction LR
+    C1[Trader browser view]:::consumer ~~~ C2[Quant models]:::consumer ~~~ C3[Algos]:::consumer ~~~ C4[Research / back-testing]:::consumer
+  end
+  subgraph L2[Distribution]
+    direction LR
+    D1[GUI gateway<br/>WebSocket + conflation]:::dist ~~~ D2[md-client library<br/>full fidelity]:::dist ~~~ D3[Recorder / replay<br/>Parquet export]:::dist
+  end
+  subgraph L3[Aggregation engine]
+    direction LR
+    E1[Source books]:::engine ~~~ E2[Aggregated level book<br/>+ composition]:::engine ~~~ E3[Views<br/>VWAP / FA / combined]:::engine ~~~ E4[Ranking + policies]:::engine
+  end
+  subgraph L4[Messaging - Chronicle Queue]
+    direction LR
+    Q1[(raw.venue)]:::queue ~~~ Q2[(md.normalised)]:::queue ~~~ Q3[(md.aggregated.sN)]:::queue ~~~ Q4[(ctl.*)]:::queue
+  end
+  subgraph L5[Normalisation]
+    direction LR
+    N1[Symbology]:::norm ~~~ N2[Value dates + tenors]:::norm ~~~ N3[Scaling + enrichment]:::norm ~~~ N4[Sanity + staleness]:::norm
+  end
+  subgraph L6[Connectivity]
+    direction LR
+    A1[FIX sessions<br/>QuickFIX/J]:::adapter ~~~ A2[Venue decoders]:::adapter ~~~ A3[Gap recovery]:::adapter ~~~ A4[Venue simulator]:::adapter
+  end
+  subgraph L7[Venues]
+    direction LR
+    V1[LSEG Matching]:::venue ~~~ V2[360T]:::venue ~~~ V3[Cboe FX / LMAX]:::venue ~~~ V4[Bank streams]:::venue
+  end
+  L1 ~~~ L2 ~~~ L3 ~~~ L4 ~~~ L5 ~~~ L6 ~~~ L7
+  classDef venue fill:#fff4e0,stroke:#d97706,color:#78350f
+  classDef adapter fill:#e6fbf7,stroke:#0d9488,color:#134e4a
+  classDef norm fill:#e8f1fe,stroke:#2563eb,color:#1e3a8a
+  classDef queue fill:#f1ecfe,stroke:#7c3aed,color:#4c1d95
+  classDef engine fill:#fde9f2,stroke:#db2777,color:#831843
+  classDef dist fill:#e9fbef,stroke:#16a34a,color:#14532d
+  classDef consumer fill:#f1f5f9,stroke:#64748b,color:#1e293b
+```
+
+### 6.2 Data flow
+
+```mermaid
+flowchart TB
+  subgraph Venues[External venues]
+    direction LR
+    V1[360T<br/>FIX]:::venue
+    V2[LSEG Matching<br/>FIX]:::venue
+    V3[ECN / CLOB<br/>FIX / ITCH]:::venue
+    V4[Bank streams<br/>FIX]:::venue
   end
   subgraph MDA[Market data aggregator]
-    A[Venue adapters<br/>one per venue]
-    N[Normaliser]
-    Q1[(md.normalised<br/>Chronicle Queue)]
-    E[Aggregation engine<br/>per-venue books + views]
-    Q2[(md.aggregated<br/>Chronicle Queue)]
+    A[Venue adapters<br/>one process per venue]:::adapter
+    N[Normaliser<br/>canonical events]:::norm
+    Q1[(md.normalised<br/>Chronicle Queue)]:::queue
+    E[Aggregation engine<br/>source books + views]:::engine
+    Q2[(md.aggregated<br/>Chronicle Queue)]:::queue
   end
-  G[GUI gateway<br/>conflation + WebSocket]
-  B[Trader browser view]
-  QM[Quant models / algos]
-  R[Recorder / replay]
+  G[GUI gateway<br/>conflation + WebSocket]:::dist
+  B[Trader browser view]:::consumer
+  QM[Quant models / algos]:::consumer
+  R[Recorder / replay]:::dist
 
   V1 & V2 & V3 & V4 --> A --> N --> Q1 --> E --> Q2
   Q2 --> G --> B
   Q2 --> QM
-  Q1 --> R
-  Q2 --> R
+  Q1 -.-> R
+  Q2 -.-> R
+  classDef venue fill:#fff4e0,stroke:#d97706,color:#78350f
+  classDef adapter fill:#e6fbf7,stroke:#0d9488,color:#134e4a
+  classDef norm fill:#e8f1fe,stroke:#2563eb,color:#1e3a8a
+  classDef queue fill:#f1ecfe,stroke:#7c3aed,color:#4c1d95
+  classDef engine fill:#fde9f2,stroke:#db2777,color:#831843
+  classDef dist fill:#e9fbef,stroke:#16a34a,color:#14532d
+  classDef consumer fill:#f1f5f9,stroke:#64748b,color:#1e293b
+  classDef warn fill:#fef2f2,stroke:#dc2626,color:#7f1d1d
 ```
 
 The key choice is to **separate normalisation from aggregation with a persisted queue**, which has these consequences:

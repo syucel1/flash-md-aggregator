@@ -14,18 +14,29 @@ The two layers are separated so that adding a venue only means writing a decoder
 ## 2. Process topology
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph P1[adapter process: venue-360t]
-    S1[FIX session<br/>QuickFIX/J] --> D1[Decoder] --> RQ1[(raw.360t<br/>queue)]
+    direction LR
+    S1[FIX session<br/>QuickFIX/J]:::adapter --> D1[Decoder]:::adapter --> RQ1[(raw.360t)]:::queue
   end
   subgraph P2[adapter process: venue-lseg]
-    S2[FIX session] --> D2[Decoder] --> RQ2[(raw.lseg)]
+    direction LR
+    S2[FIX session<br/>QuickFIX/J]:::adapter --> D2[Decoder]:::adapter --> RQ2[(raw.lseg)]:::queue
   end
   subgraph PN[normaliser process]
-    T[Tailers - one per raw queue] --> NM[Normaliser pipeline] --> NQ[(md.normalised)]
+    direction LR
+    T[Tailers<br/>one per raw queue]:::norm --> NM[Normaliser pipeline]:::norm --> NQ[(md.normalised)]:::queue
   end
   RQ1 --> T
   RQ2 --> T
+  classDef venue fill:#fff4e0,stroke:#d97706,color:#78350f
+  classDef adapter fill:#e6fbf7,stroke:#0d9488,color:#134e4a
+  classDef norm fill:#e8f1fe,stroke:#2563eb,color:#1e3a8a
+  classDef queue fill:#f1ecfe,stroke:#7c3aed,color:#4c1d95
+  classDef engine fill:#fde9f2,stroke:#db2777,color:#831843
+  classDef dist fill:#e9fbef,stroke:#16a34a,color:#14532d
+  classDef consumer fill:#f1f5f9,stroke:#64748b,color:#1e293b
+  classDef warn fill:#fef2f2,stroke:#dc2626,color:#7f1d1d
 ```
 
 - **One adapter process per venue** (or per venue session). A crash, GC pause or bad release in one venue's adapter cannot affect the others, and each can be restarted and deployed on its own.
