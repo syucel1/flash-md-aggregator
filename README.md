@@ -27,26 +27,58 @@ Chronicle Queue needs a few `--add-opens/--add-exports` flags on Java 17+. They 
 | `md-adapter-api` | venue adapter SPI |
 | `md-adapter-fix-common` | QuickFIX/J glue for FIX venues |
 | `md-adapter-sim` | venue simulator + its adapter |
+| `md-adapter-lseg` | LSEG Matching (CLOB) adapter: MBP / MBO, snapshot recovery, silence watchdog |
+| `md-adapter-360t` | 360T multi-bank adapter: per LP full amount ladders, LP directory |
 | `md-normaliser` | raw venue events -> canonical events |
 | `md-engine` | aggregation engine |
 | `md-replay` | replay tooling, golden tests |
+| `md-gateway` | browser gateway: WebSocket + static UI, JWT entitlements, conflation |
+| `md-app` | process entry points: `normaliser`, `engine`, `adapter`, `gateway`, `devstack` |
+| `ui/` | trader view (TypeScript, no framework), served by md-gateway |
 | `md-test-support` | shared test helpers (allocation gate etc.) |
 | `md-bench` | JMH benchmarks |
 
-## Running locally (phase 0)
+## Running locally
+
+Everything in one JVM - simulator venue, its adapter, normaliser, engine shard 0, console ladder
+and the browser gateway:
 
 ```bash
-# 1. simulator venue (FIX 4.4 acceptor) - synthetic EUR/USD, GBP/USD, USD/JPY books
-./gradlew :md-adapter-sim:run --args="--port 9878 --seed 42 --intervalMicros 1000"
+./gradlew -PwithUi :md-app:installDist        # -PwithUi builds ui/ (node 20+ and npm on the PATH)
+md-app/build/install/md-app/bin/md-app devstack --config config/md-aggregator.yaml
+# trader view: http://localhost:8080/
+```
 
-# 2. simulator adapter -> queues/raw.sim (Chronicle Queue)
-java <chronicle jvm args> -cp ... com.turing.md.sim.SimAdapterMain --port 9878 --queues ./queues
+Or one process per component, as deployed (same jar, different command):
 
-# 3. deterministic replay of a synthetic md.normalised stream through the engine
+```bash
+md-app normaliser --config config/md-aggregator.yaml
+md-app engine     --config config/md-aggregator.yaml --shard 0
+md-app adapter    --config config/md-aggregator.yaml --venue LSEG
+md-app gateway    --config config/md-aggregator.yaml
+```
+
+Venue connections, credentials (`passwordRef: env:...`, never the secret itself) and dialect
+switches live in each venue's `connection:` / `adapter:` block of the config.
+
+```bash
+# deterministic replay of a synthetic md.normalised stream through the engine
 ./gradlew :md-replay:run --args="--synthetic 42 --events 20000"
 ```
 
-The normaliser and engine processes get their own `main`s and YAML config with the first real venues (TRNGMD-102). Until then they are exercised end to end by `PipelineTest` and `GoldenReplayTest` in md-replay.
+## Trader view (ui/)
+
+```bash
+cd ui
+npm ci
+npm test                 # type checks + unit tests (node:test)
+npm run build            # -> ui/dist, picked up by md-gateway's processResources
+node scripts/smoke.mjs ws://localhost:8080/ws EURUSD    # headless check against a running gateway
+```
+
+During UI work point the gateway at the build output instead of the jar (`gateway.staticDir: ui/dist`)
+and just reload the page after `npm run build`. Auth: with `gateway.auth: jwt` open the view as
+`http://host:8080/#token=<jwt>`; the token is kept for the browser session only.
 
 The golden replay pins the engine's output for a fixed input with a SHA-256
 (`md-replay/src/test/resources/golden`). If you change engine behaviour on purpose, regenerate it

@@ -1,0 +1,17 @@
+{
+  "name": "turing-md-trader-view",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser trader view for the Turing MD aggregator: aggregated depth ladders with per source composition.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-public.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test \"build/test/**/*.test.js\"",
+    "clean": "node scripts/clean.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "~5.7.2"
+  }
+}
