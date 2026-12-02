@@ -3,8 +3,22 @@
 import { Connection, ConnState, browserSocket, gatewayUrl } from "./connection.js";
 import { el } from "./dom.js";
 import { rtt } from "./format.js";
+import { ForwardsPanel } from "./forwardsPanel.js";
 import { Panel } from "./panel.js";
-import { DEFAULT_SETTINGS, MAX_PANELS, PanelSettings, Settings, load, safeStorage, save } from "./settings.js";
+import {
+  MAX_PANELS,
+  PanelSettings,
+  Settings,
+  forwardsGrid,
+  ladder,
+  load,
+  panelKey,
+  parsePanelSpec,
+  safeStorage,
+  save,
+} from "./settings.js";
+
+type AnyPanel = Panel | ForwardsPanel;
 
 const TOKEN_KEY = "turing-md.token";
 
@@ -32,7 +46,8 @@ class App {
   private readonly storage = safeStorage();
   private settings: Settings = load(this.storage);
   private readonly conn: Connection;
-  private readonly panels = new Map<string, Panel>();
+  /** by panelKey: "EURUSD", "EURUSD.1M", "EURUSD:fwd" */
+  private readonly panels = new Map<string, AnyPanel>();
   private readonly grid = el("main", { class: "grid" });
   private readonly stateEl = el("span", { class: "conn down", text: "offline" });
   private readonly userEl = el("span", { class: "user" });
@@ -46,7 +61,7 @@ class App {
       token: takeToken(),
       socketFactory: browserSocket,
     });
-    const pairInput = el("input", { type: "text", placeholder: "add pair, e.g. AUDUSD", maxlength: 7, size: 12 });
+    const pairInput = el("input", { type: "text", placeholder: "add: AUDUSD, EURUSD 3M, EURUSD fwd", maxlength: 16, size: 24 });
     pairInput.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter") {
         this.addPanel(pairInput.value);
@@ -79,10 +94,13 @@ class App {
     });
     this.conn.on("error", (e) => {
       if (e.code === "NOT_ENTITLED" || e.code === "LIMIT") {
+        // the gateway names the pair, not the panel: tell every panel of that pair
         const pair = /([A-Z]{6})/.exec(e.message)?.[1];
-        const p = pair ? this.panels.get(pair) : undefined;
-        if (p) {
-          p.showError(e.message);
+        const hit = [...this.panels.values()].filter((p) => p.pair === pair);
+        if (hit.length > 0) {
+          for (const p of hit) {
+            p.showError(e.message);
+          }
           return;
         }
       }
@@ -109,44 +127,50 @@ class App {
   }
 
   private addPanel(raw: string): void {
-    const pair = raw.replace("/", "").trim().toUpperCase();
-    if (!/^[A-Z]{6}$/.test(pair)) {
-      this.message(`'${raw}' isn't a currency pair`);
+    const spec = parsePanelSpec(raw);
+    if (!spec) {
+      this.message(`'${raw}' isn't a pair, a pair and tenor ("EURUSD 3M") or a grid ("EURUSD fwd")`);
       return;
     }
-    if (this.panels.has(pair)) {
+    if (this.panels.has(panelKey(spec))) {
       return;
     }
     if (this.panels.size >= MAX_PANELS) {
       this.message(`at most ${MAX_PANELS} panels`);
       return;
     }
-    const base = DEFAULT_SETTINGS.panels[0];
-    const ps: PanelSettings = { pair, profile: base?.profile ?? "EFFECTIVE", depth: 10, composition: true, throttleMs: 100 };
+    const ps: PanelSettings = spec.kind === "forwards" ? forwardsGrid(spec.pair) : ladder(spec.pair, spec.tenor);
     this.settings.panels.push(ps);
     this.mount(ps);
     this.persist();
   }
 
   private mount(ps: PanelSettings): void {
-    const panel = new Panel(
-      ps,
-      this.conn,
-      this.settings.sweepSizes,
-      (updated) => {
-        this.settings.panels = this.settings.panels.map((p) => (p.pair === updated.pair ? updated : p));
-        this.persist();
-      },
-      () => this.remove(ps.pair),
-    );
-    this.panels.set(ps.pair, panel);
+    // a ladder that changes tenor changes key; follow it so remove / persist find the right one
+    let slot = panelKey(ps);
+    const onChange = (updated: PanelSettings): void => {
+      const next = panelKey(updated);
+      this.settings.panels = this.settings.panels.map((p) => (panelKey(p) === slot ? updated : p));
+      const self = this.panels.get(slot);
+      if (self && next !== slot) {
+        this.panels.delete(slot);
+        this.panels.set(next, self);
+      }
+      slot = next;
+      this.persist();
+    };
+    const onRemove = (): void => this.remove(slot);
+    const panel: AnyPanel = ps.kind === "forwards"
+      ? new ForwardsPanel(ps, this.conn, onChange, onRemove)
+      : new Panel(ps, this.conn, this.settings.sweepSizes, onChange, onRemove);
+    this.panels.set(slot, panel);
     this.grid.appendChild(panel.root);
   }
 
-  private remove(pair: string): void {
-    this.panels.get(pair)?.dispose();
-    this.panels.delete(pair);
-    this.settings.panels = this.settings.panels.filter((p) => p.pair !== pair);
+  private remove(slot: string): void {
+    this.panels.get(slot)?.dispose();
+    this.panels.delete(slot);
+    this.settings.panels = this.settings.panels.filter((p) => panelKey(p) !== slot);
     this.persist();
   }
 

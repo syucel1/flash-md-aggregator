@@ -83,6 +83,11 @@ During UI work point the gateway at the build output instead of the jar (`gatewa
 and just reload the page after `npm run build`. Auth: with `gateway.auth: jwt` open the view as
 `http://host:8080/#token=<jwt>`; the token is kept for the browser session only.
 
+The "add" box takes a pair (`AUDUSD`), a pair and tenor for an outright ladder (`EURUSD 3M`) or
+`EURUSD fwd` for the forwards grid: outright prices and points per tenor of `gateway.forwardTenors`,
+with interpolated (greyed) rows for dates nobody streams. Each ladder can show size bands from the
+engine's views (`engine.views.bands`) as best mix, sweep or full amount.
+
 The golden replay pins the engine's output for a fixed input with a SHA-256
 (`md-replay/src/test/resources/golden`). If you change engine behaviour on purpose, regenerate it
 with the replay command above and say why in the commit message.

@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_SETTINGS, MAX_PANELS, StorageLike, load, sanitise, save } from "../src/settings.js";
+import {
+  DEFAULT_SETTINGS,
+  MAX_PANELS,
+  StorageLike,
+  load,
+  panelKey,
+  parsePanelSpec,
+  sanitise,
+  save,
+} from "../src/settings.js";
 
 class MemStorage implements StorageLike {
   data = new Map<string, string>();
@@ -30,7 +39,10 @@ test("defaults when nothing stored, storage missing or broken", () => {
 test("round trip", () => {
   const st = new MemStorage();
   const s = load(st);
-  s.panels = [{ pair: "AUDUSD", profile: "FIRM_ONLY", depth: 5, composition: false, throttleMs: 250 }];
+  s.panels = [
+    { kind: "ladder", pair: "AUDUSD", tenor: "3M", profile: "FIRM_ONLY", depth: 5, composition: false, throttleMs: 250, bands: "fa" },
+    { kind: "forwards", pair: "AUDUSD", tenor: "SP", profile: "EFFECTIVE", depth: 10, composition: false, throttleMs: 500, bands: null },
+  ];
   s.compact = true;
   assert.equal(save(st, s), true);
   assert.deepEqual(load(st), s);
@@ -51,8 +63,39 @@ test("sanitising whatever was stored", () => {
     extra: 1,
   });
   assert.equal(s.panels.length, MAX_PANELS);
-  assert.deepEqual(s.panels[0], { pair: "EURUSD", profile: "EFFECTIVE", depth: 50, composition: true, throttleMs: 20 });
+  assert.deepEqual(s.panels[0], {
+    kind: "ladder", pair: "EURUSD", tenor: "SP", profile: "EFFECTIVE", depth: 50, composition: true, throttleMs: 20, bands: null,
+  });
   assert.deepEqual(s.sweepSizes, [1e6, 5e6]);
   assert.equal(s.compact, false);
   assert.deepEqual(sanitise("garbage"), DEFAULT_SETTINGS);
+});
+
+test("panels from before forwards come back as spot ladders, and the same pair can be on several", () => {
+  const s = sanitise({
+    panels: [
+      { pair: "EURUSD", profile: "DISPLAY", depth: 5, composition: true, throttleMs: 100 },
+      { kind: "ladder", pair: "EURUSD", tenor: "1m", bands: "sweep" },
+      { kind: "forwards", pair: "EURUSD", tenor: "3M", bands: "sweep" },
+      { kind: "ladder", pair: "EURUSD", tenor: "1M" },
+      { kind: "ladder", pair: "GBPUSD", tenor: "ON", bands: "nope" },
+    ],
+  });
+  assert.deepEqual(s.panels.map(panelKey), ["EURUSD", "EURUSD.1M", "EURUSD:fwd", "GBPUSD"]);
+  assert.equal(s.panels[1]?.bands, "sweep");
+  assert.equal(s.panels[2]?.tenor, "SP", "grids have no tenor");
+  assert.equal(s.panels[2]?.bands, null);
+  assert.equal(s.panels[2]?.throttleMs, 500);
+  assert.equal(s.panels[3]?.tenor, "SP", "ON isn't offered");
+});
+
+test("the add box", () => {
+  assert.deepEqual(parsePanelSpec("eurusd"), { kind: "ladder", pair: "EURUSD", tenor: "SP" });
+  assert.deepEqual(parsePanelSpec(" eur/usd  3m "), { kind: "ladder", pair: "EURUSD", tenor: "3M" });
+  assert.deepEqual(parsePanelSpec("USDJPY spot"), { kind: "ladder", pair: "USDJPY", tenor: "SP" });
+  assert.deepEqual(parsePanelSpec("USDJPY fwd"), { kind: "forwards", pair: "USDJPY", tenor: "SP" });
+  assert.deepEqual(parsePanelSpec("USDJPY grid"), { kind: "forwards", pair: "USDJPY", tenor: "SP" });
+  assert.equal(parsePanelSpec("USDJPY 3Q"), null);
+  assert.equal(parsePanelSpec("USDJPY 1M extra"), null);
+  assert.equal(parsePanelSpec("EUR"), null);
 });

@@ -1,8 +1,16 @@
 package com.turing.md.gateway;
 
+import com.turing.md.common.CcyPair;
+import com.turing.md.common.Dates;
+import com.turing.md.common.InstrumentKey;
 import com.turing.md.common.SourceRegistry;
+import com.turing.md.common.calendar.HolidayCalendars;
+import com.turing.md.common.calendar.TenorCodes;
+import com.turing.md.common.calendar.TenorSet;
 import com.turing.md.common.time.EpochClock;
 import com.turing.md.gateway.auth.Jwt;
+import com.turing.md.gateway.market.InstrumentIndex;
+import com.turing.md.gateway.market.MarketBooksAccess;
 import com.turing.md.gateway.session.SourceNames;
 import com.turing.md.transport.MdPublisher;
 import com.turing.md.transport.Streams;
@@ -18,6 +26,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -185,5 +194,61 @@ class GatewayIntegrationTest {
         Map<String, Object> book = c.awaitType("book");
         assertEquals("EURUSD", book.get("pair"));
         assertEquals(true, book.get("synced"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void forwardTenorsViewsAndTheGrid() throws Exception {
+        int eurusd = CcyPair.parse("EURUSD");
+        long ts = Instant.parse("2026-12-02T10:00:00Z").toEpochMilli() * 1_000_000L;
+        InstrumentIndex dates = new InstrumentIndex(HolidayCalendars.bundled(), TenorSet.DEFAULT);
+        dates.onBook(InstrumentKey.spot(eurusd, 20261204), ts);
+        int oneM = dates.valueDate(eurusd, TenorCodes.parse("1M"));
+        long spot = InstrumentKey.spot(eurusd, 20261204);
+        long fwd = InstrumentKey.outright(eurusd, oneM);
+        agg.publish(MarketBooksAccess.book(spot, 1_084_950, 1_085_000, ts));
+        agg.publish(MarketBooksAccess.book(fwd, 1_085_230, 1_085_300, ts));
+
+        Gateway g = start(GatewayConfig.dev(0).withForwardTenors(TenorSet.parse("1W,1M,3M")));
+        WsClient c = client(g, "");
+        c.awaitType("authenticated");
+
+        c.send("{\"op\":\"subscribe\",\"pair\":\"EURUSD\",\"tenor\":\"M1\",\"views\":true,\"profile\":\"DISPLAY\"}");
+        Map<String, Object> sub = c.awaitType("subscribed");
+        assertEquals("1M", sub.get("tenor"));
+        assertEquals(true, sub.get("available"));
+        assertEquals(Dates.toIsoString(oneM), sub.get("valueDate"));
+        Map<String, Object> book = c.awaitType("book");
+        assertEquals("1M", book.get("tenor"));
+        assertEquals("1.085230", book.get("bid"));
+
+        agg.publish(MarketBooksAccess.views(fwd, 1));
+        Map<String, Object> v = c.awaitType("views");
+        assertEquals("1M", v.get("tenor"));
+        assertEquals(2, ((List<Object>) v.get("bands")).size());
+
+        c.send("{\"op\":\"forwards\",\"pair\":\"EURUSD\",\"profile\":\"DISPLAY\"}");
+        Map<String, Object> ack = c.awaitType("forwards");
+        assertEquals(List.of("SP", "1W", "1M", "3M"), ack.get("tenors"));
+        Map<String, Object> grid = c.awaitType("fwdgrid");
+        List<Object> rows = (List<Object>) grid.get("rows");
+        assertEquals(3, rows.size());
+        Map<String, Object> m1 = (Map<String, Object>) rows.get(1);
+        assertEquals("1M", m1.get("tenor"));
+        assertEquals("+2.8", m1.get("bidPts"));
+
+        // spot moves: a new grid follows (the throttle is 250ms, so give it a moment)
+        agg.publish(MarketBooksAccess.book(spot, 1_084_900, 1_085_000, ts));
+        Map<String, Object> grid2 = c.await(m -> "fwdgrid".equals(m.get("type"))
+                && "+3.3".equals(((Map<String, Object>) ((List<Object>) m.get("rows")).get(1)).get("bidPts")), 5_000);
+        assertEquals("1.084900", ((Map<String, Object>) grid2.get("spot")).get("bid"));
+        assertTrue(g.core().gridsSent() >= 2);
+
+        c.send("{\"op\":\"subscribe\",\"pair\":\"EURUSD\",\"tenor\":\"TN\"}");
+        assertEquals("BAD_REQUEST", c.awaitType("error").get("code"));
+        c.send("{\"op\":\"unforwards\",\"pair\":\"EURUSD\"}");
+        assertEquals(true, c.awaitType("unforwards").get("was"));
+        c.send("{\"op\":\"unsubscribe\",\"pair\":\"EURUSD\",\"tenor\":\"1M\"}");
+        assertEquals(true, c.awaitType("unsubscribed").get("was"));
     }
 }

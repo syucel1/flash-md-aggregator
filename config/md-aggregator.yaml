@@ -137,6 +137,7 @@ gateway:
   heartbeatSeconds: 15
   idleSeconds: 45
   authTimeoutSeconds: 10
+  forwardTenors: SN,1W,2W,1M,2M,3M,6M,1Y   # rows of the forwards grid in the trader view
 
 replication:                 # md-app replicate --role source | sink (OQ-3: until Chronicle Enterprise)
   source:

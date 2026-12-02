@@ -7,11 +7,17 @@ import {
   BookMsg,
   ClientMsg,
   ErrorMsg,
+  ForwardsMsg,
+  ForwardsRequest,
+  FwdGridMsg,
   ServerMsg,
   StatusMsg,
   SubscribeRequest,
   SubscribedMsg,
+  ViewsMsg,
+  isSpot,
   parseServerMsg,
+  streamKey,
 } from "./protocol.js";
 
 /** The bits of the browser WebSocket we use, so tests can hand in a fake. */
@@ -32,6 +38,9 @@ export type ConnState = "connecting" | "authenticating" | "live" | "down";
 export interface ConnectionEvents extends Record<string, unknown> {
   state: ConnState;
   book: BookMsg;
+  views: ViewsMsg;
+  fwdgrid: FwdGridMsg;
+  forwards: ForwardsMsg;
   authenticated: AuthenticatedMsg;
   subscribed: SubscribedMsg;
   error: ErrorMsg;
@@ -77,6 +86,7 @@ export class Connection extends Emitter<ConnectionEvents> {
   private socket: SocketLike | null = null;
   private stateValue: ConnState = "down";
   private readonly subs = new Map<string, SubscribeRequest>();
+  private readonly grids = new Map<string, ForwardsRequest>();
   private readonly timers: Timers;
   private reconnectHandle: unknown = null;
   private pingHandle: unknown = null;
@@ -104,7 +114,7 @@ export class Connection extends Emitter<ConnectionEvents> {
   }
 
   get stats(): { received: number; dropped: number; subscriptions: number; attempt: number } {
-    return { received: this.recievedFrames, dropped: this.droppedFrames, subscriptions: this.subs.size, attempt: this.attempt };
+    return { received: this.recievedFrames, dropped: this.droppedFrames, subscriptions: this.subs.size + this.grids.size, attempt: this.attempt };
   }
 
   start(): void {
@@ -133,18 +143,33 @@ export class Connection extends Emitter<ConnectionEvents> {
     this.open();
   }
 
-  /** Remembered and replayed after every reconnect. */
+  /** Remembered and replayed after every reconnect. One per pair and tenor, like the gateway. */
   subscribe(req: Omit<SubscribeRequest, "op">): void {
     const r: SubscribeRequest = { op: "subscribe", ...req };
-    this.subs.set(req.pair, r);
+    this.subs.set(streamKey(req.pair, req.tenor), r);
     if (this.stateValue === "live") {
       this.send(r);
     }
   }
 
-  unsubscribe(pair: string): void {
-    if (this.subs.delete(pair) && this.stateValue === "live") {
-      this.send({ op: "unsubscribe", pair });
+  unsubscribe(pair: string, tenor?: string): void {
+    if (this.subs.delete(streamKey(pair, tenor)) && this.stateValue === "live") {
+      this.send(tenor === undefined || isSpot(tenor) ? { op: "unsubscribe", pair } : { op: "unsubscribe", pair, tenor });
+    }
+  }
+
+  /** Forwards grid of a pair; remembered like subscriptions. */
+  watchForwards(req: Omit<ForwardsRequest, "op">): void {
+    const r: ForwardsRequest = { op: "forwards", ...req };
+    this.grids.set(req.pair, r);
+    if (this.stateValue === "live") {
+      this.send(r);
+    }
+  }
+
+  unwatchForwards(pair: string): void {
+    if (this.grids.delete(pair) && this.stateValue === "live") {
+      this.send({ op: "unforwards", pair });
     }
   }
 
@@ -233,10 +258,22 @@ export class Connection extends Emitter<ConnectionEvents> {
         for (const r of this.subs.values()) {
           this.send(r);
         }
+        for (const r of this.grids.values()) {
+          this.send(r);
+        }
         this.startPing();
         return;
       case "book":
         this.emit("book", msg);
+        return;
+      case "views":
+        this.emit("views", msg);
+        return;
+      case "fwdgrid":
+        this.emit("fwdgrid", msg);
+        return;
+      case "forwards":
+        this.emit("forwards", msg);
         return;
       case "subscribed":
         this.emit("subscribed", msg);
