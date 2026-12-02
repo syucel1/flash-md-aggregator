@@ -7,6 +7,7 @@ description = "Process entry points: normaliser, engine shard, gateway, and a si
 dependencies {
     implementation(project(":md-normaliser"))
     implementation(project(":md-engine"))
+    implementation(project(":md-gateway"))
     implementation(project(":md-transport-chronicle"))
     implementation(project(":md-adapter-sim"))
     implementation(project(":md-adapter-lseg"))

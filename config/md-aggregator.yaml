@@ -107,6 +107,22 @@ engine:
     - id: 0
       pairs: [EURUSD, GBPUSD, USDJPY]
 
+gateway:
+  bind: 0.0.0.0
+  port: 8080
+  # staticDir: ui/dist       # serve a local UI build instead of the one in the jar
+  allowedOrigins: []         # e.g. [https://md.example.com]; empty = any origin (dev)
+  auth: none                 # jwt in any shared environment
+  jwtSecretRef: env:MD_GATEWAY_JWT_SECRET
+  conflateMs: 100
+  minConflateMs: 20
+  maxDepth: 20
+  softQueueKb: 512
+  hardQueueKb: 8192
+  heartbeatSeconds: 15
+  idleSeconds: 45
+  authTimeoutSeconds: 10
+
 devstack:
   pairs: [EURUSD, GBPUSD, USDJPY]
   intervalMicros: 2000

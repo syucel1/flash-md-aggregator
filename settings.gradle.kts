@@ -14,6 +14,7 @@ include(
     "md-normaliser",
     "md-engine",
     "md-replay",
+    "md-gateway",
     "md-app",
     "md-test-support",
     "md-bench",

@@ -55,6 +55,11 @@ public final class Secrets {
                 config.name() + ": no value for '" + key + "' (set " + key + " or " + key + "Ref)"));
     }
 
+    /** Resolves a reference ("env:NAME", "file:/path") directly; null if it points at nothing. */
+    public String lookup(String ref) {
+        return dereference(ref);
+    }
+
     String dereference(String ref) {
         int colon = ref.indexOf(':');
         if (colon <= 0) {
