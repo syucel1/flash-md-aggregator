@@ -1,0 +1,22 @@
+[versions]
+chronicle-queue = "2026.4"
+quickfixj = "2.3.2"
+slf4j = "2.0.16"
+logback = "1.5.12"
+junit = "5.11.4"
+jqwik = "1.9.2"
+jmh = "1.37"
+checkstyle = "10.20.1"
+
+[libraries]
+chronicle-queue = { module = "net.openhft:chronicle-queue", version.ref = "chronicle-queue" }
+quickfixj-core = { module = "org.quickfixj:quickfixj-core", version.ref = "quickfixj" }
+quickfixj-fix44 = { module = "org.quickfixj:quickfixj-messages-fix44", version.ref = "quickfixj" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+jqwik = { module = "net.jqwik:jqwik", version.ref = "jqwik" }
+jmh-core = { module = "org.openjdk.jmh:jmh-core", version.ref = "jmh" }
+jmh-annprocess = { module = "org.openjdk.jmh:jmh-generator-annprocess", version.ref = "jmh" }
