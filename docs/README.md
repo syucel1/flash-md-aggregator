@@ -15,7 +15,12 @@ The aggregator connects to every FX venue the platform has an account with: FIX 
 | 04 | [Messaging and distribution](design/04-messaging-distribution.md) | Chronicle Queue topology, message schemas, low-latency bus, GUI gateway, recording/replay |
 | 05 | [Non-functional requirements, operations and roadmap](design/05-nfr-ops-roadmap.md) | Latency budget, HA, monitoring, testing, simulator, delivery phases |
 
-Architecture decision records (ADRs) are in [`adr/`](adr/).
+### Architecture decision records
+
+| ADR | Decision | Status |
+|-----|----------|--------|
+| [ADR-001](adr/ADR-001-messaging-chronicle-queue.md) | Chronicle Queue for messaging in phase 1 (Enterprise replication across hosts), Aeron as the target | Proposed |
+| [ADR-002](adr/ADR-002-normalise-then-aggregate.md) | Separate normalisation from aggregation with a persisted queue, so the engine is deterministic | Proposed |
 
 ## Building the HTML and PDF
 
