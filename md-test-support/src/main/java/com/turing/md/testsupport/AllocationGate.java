@@ -20,6 +20,7 @@ public final class AllocationGate {
     public static final long DEFAULT_TOLERANCE_BYTES = 256;
     public static final int DEFAULT_WARMUP = 20_000;
     public static final int DEFAULT_ITERATIONS = 100_000;
+    private static final int ROUNDS = 3;
 
     private static final com.sun.management.ThreadMXBean THREADS =
             (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
@@ -61,11 +62,16 @@ public final class AllocationGate {
             // e.g. a JVM without the counter; we'd rather skip than fail spuriously
             return;
         }
-        long alocated = measure(warmup, iterations, op);
-        if (alocated > toleranceBytes) {
+        // best of a few rounds: a JIT recompilation or a class load landing inside one round allocates
+        // a few hundred bytes that aren't ours. Real per-op garbage shows up in every round.
+        long best = Long.MAX_VALUE;
+        for (int round = 0; round < ROUNDS && best > toleranceBytes; round++) {
+            best = Math.min(best, measure(round == 0 ? warmup : 0, iterations, op));
+        }
+        if (best > toleranceBytes) {
             throw new AssertionError(String.format(
                     "%s allocated %,d bytes over %,d iterations (~%.1f bytes/op), tolerance %,d bytes",
-                    what, alocated, iterations, (double) alocated / iterations, toleranceBytes));
+                    what, best, iterations, (double) best / iterations, toleranceBytes));
         }
     }
 }
