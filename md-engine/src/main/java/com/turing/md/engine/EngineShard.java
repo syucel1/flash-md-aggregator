@@ -1,6 +1,7 @@
 package com.turing.md.engine;
 
 import com.turing.md.common.InstrumentKey;
+import com.turing.md.common.InstrumentState;
 import com.turing.md.common.ProductType;
 import com.turing.md.common.Side;
 import com.turing.md.common.SourceIds;
@@ -20,6 +21,7 @@ import com.turing.md.schema.normalised.BookDelta;
 import com.turing.md.schema.normalised.BookEntries;
 import com.turing.md.schema.normalised.BookSnapshot;
 import com.turing.md.schema.normalised.Heartbeat;
+import com.turing.md.schema.normalised.InstrumentStatus;
 import com.turing.md.schema.normalised.NormalisedEvent;
 import com.turing.md.schema.normalised.QuoteCancel;
 import com.turing.md.schema.normalised.QuoteLadder;
@@ -93,6 +95,9 @@ public final class EngineShard {
             } else if (msg instanceof Heartbeat) {
                 checkStaleness();
                 checkExpiry();
+                checkCrossedDuration();
+            } else if (msg instanceof InstrumentStatus s) {
+                onInstrumentStatus(s);
             } else if (msg instanceof QuoteLadder q) {
                 onQuoteLadder(q);
             } else if (msg instanceof QuoteCancel c) {
@@ -213,6 +218,22 @@ public final class EngineShard {
         touched(sb, h);
     }
 
+    private void onInstrumentStatus(InstrumentStatus s) {
+        Header h = s.header();
+        SourceBook sb = sourceBook(h);
+        if (sb == null) {
+            return;
+        }
+        boolean halted = s.state() != InstrumentState.OPEN;
+        if (sb.isHalted() != halted) {
+            sb.halted(halted);
+            config.listener().onInstrumentHalted(sb.instrument(), sb.sourceId(), halted);
+            AggregatedBook ab = books.get(sb.instrument());
+            ab.stateChanged = true;
+            markDirty(ab, h.sourceId(), h.tsRecv(), h.tsNorm());
+        }
+    }
+
     private void onQuoteLadder(QuoteLadder q) {
         Header h = q.header();
         SourceBook sb = sourceBook(h);
@@ -304,6 +325,7 @@ public final class EngineShard {
                 SourceBook sb = ab.source(i);
                 boolean match = venueWide ? sb.source().venueId() == venueId : sb.sourceId() == sourceId;
                 if (match && sb.state() != state) {
+                    config.listener().onSourceStateChange(key, sb.sourceId(), sb.state(), state);
                     applyState(sb, state);
                     ab.stateChanged = true;
                     markDirty(ab, sb.sourceId(), h.tsRecv(), h.tsNorm());
@@ -330,6 +352,7 @@ public final class EngineShard {
                 SourceBook sb = ab.source(i);
                 if (sb.state() == SourceState.UP && sb.hasSnapshot()
                         && now - sb.lastUpdateNs() > sb.source().staleAfterMs() * 1_000_000L) {
+                    config.listener().onSourceStateChange(key, sb.sourceId(), SourceState.UP, SourceState.STALE);
                     sb.state(SourceState.STALE);
                     stats.staleTransitions++;
                     ab.stateChanged = true;
@@ -356,6 +379,30 @@ public final class EngineShard {
         }
     }
 
+    /** Crossed books are normal for a moment; for longer than crossAlertMs someone should look. */
+    private void checkCrossedDuration() {
+        books.forEach((key, ab) -> {
+            if (ab.crossedSince != 0 && !ab.crossAlerted && now - ab.crossedSince > config.crossAlertNanos()) {
+                ab.crossAlerted = true;
+                stats.crossedAlerts++;
+                config.listener().onCrossedTooLong(key, ab.bestBid(), ab.bestAsk(), now - ab.crossedSince);
+            }
+        });
+    }
+
+    private void trackCrossed(AggregatedBook ab) {
+        boolean crossed = ab.crossFlags() != 0;
+        if (crossed && ab.crossedSince == 0) {
+            ab.crossedSince = now;
+        } else if (!crossed && ab.crossedSince != 0) {
+            if (ab.crossAlerted) {
+                config.listener().onUncrossed(ab.instrument(), now - ab.crossedSince);
+            }
+            ab.crossedSince = 0;
+            ab.crossAlerted = false;
+        }
+    }
+
     // ------------------------------------------------------------------ output
 
     private void flush() {
@@ -363,6 +410,7 @@ public final class EngineShard {
             AggregatedBook ab = dirty[i];
             dirty[i] = null;
             ab.rebuild(config);
+            trackCrossed(ab);
             update.reset();
             int changed = ab.writeChanges(update);
             if (changed > 0 || ab.stateChanged) {
@@ -388,7 +436,7 @@ public final class EngineShard {
                 .tsAgg(config.wallClock() != null ? config.wallClock().nanos() : now)
                 .trigger(ab.triggerSourceId, ab.triggerTsRecv, ab.triggerTsNorm)
                 .bestPrices(ab.bestBid(), ab.bestAsk())
-                .flags(ab.crossFlags());
+                .flags(ab.crossFlags() | (ab.anyHalted() ? AggBook.FLAG_HALTED : 0));
     }
 
     private void maybeSnapshot() {

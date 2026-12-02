@@ -1,0 +1,68 @@
+# Turing MD aggregator - example configuration (dev defaults).
+# Venue and source ids are persisted in the queues: never renumber, only add.
+
+queues: ./queues
+calendars: classpath        # or a directory of <CCY>.txt holiday files (design OQ-6)
+idle: backoff               # busy | yield | backoff
+statsIntervalMs: 10000
+
+venues:
+  - id: 99
+    name: SIM               # in-house simulator, used by `md-app devstack` and integration tests
+    symbolFormat: SLASH
+    sources:
+      - name: SIM
+        priority: 1
+        staleAfterMs: 2000
+
+  - id: 1
+    name: LSEG              # LSEG Matching, sweepable CLOB
+    symbolFormat: SLASH
+    sources:
+      - name: LSEG
+        liquidity: SWEEPABLE
+        firmness: FIRM
+        priority: 10
+        staleAfterMs: 2000
+
+  - id: 2
+    name: 360T              # multi-bank platform, one source per LP stream
+    symbolFormat: SLASH
+    sizeMultiplier: 1
+    sources:
+      - name: 360T:BankA
+        lp: BankA
+        lpSlot: 1
+        lpId: 7
+        liquidity: FULL_AMOUNT
+        firmness: LAST_LOOK
+        priority: 5
+        staleAfterMs: 3000
+      - name: 360T:BankB
+        lp: BankB
+        lpSlot: 2
+        lpId: 8
+        liquidity: FULL_AMOUNT
+        firmness: LAST_LOOK
+        priority: 5
+        staleAfterMs: 3000
+
+normaliser:
+  heartbeatIntervalMs: 100
+  offMarketBps: 100
+  priceScales: {USDJPY: 4}
+
+engine:
+  maxDepth: 20
+  snapshotIntervalMs: 1000
+  crossAlertMs: 500
+  ranking: firm, priority, fresh, size
+  duplicates:
+    default: MAX
+  shards:
+    - id: 0
+      pairs: [EURUSD, GBPUSD, USDJPY]
+
+devstack:
+  pairs: [EURUSD, GBPUSD, USDJPY]
+  intervalMicros: 2000

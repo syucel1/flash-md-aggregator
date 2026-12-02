@@ -1,6 +1,6 @@
 rootProject.name = "turing-md-aggregator"
 
-// Phase 0 (TRNGMD-101) modules. Later phases add md-client, md-gui-gateway, md-ops, ui ...
+// Phase 0 (TRNGMD-101) + phase 1 (TRNGMD-102) modules. Later phases add md-client, md-ops ...
 include(
     "md-common",
     "md-schema",
@@ -12,6 +12,7 @@ include(
     "md-normaliser",
     "md-engine",
     "md-replay",
+    "md-app",
     "md-test-support",
     "md-bench",
 )

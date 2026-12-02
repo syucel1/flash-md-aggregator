@@ -18,6 +18,7 @@ public final class SourceBook {
     private byte attrs;
     private long lastUpdateNs;
     private boolean hasSnapshot;
+    private boolean halted;
 
     SourceBook(SourceInfo source, long instrument) {
         this.source = source;
@@ -117,8 +118,17 @@ public final class SourceBook {
         return hasSnapshot && state.isDisplayable();
     }
 
-    /** Whether it counts towards effective sizes (EFFECTIVE profile: not stale). */
+    /** Whether it counts towards effective sizes (EFFECTIVE profile: not stale, not halted). */
     public boolean isEffective() {
-        return hasSnapshot && state == SourceState.UP;
+        return hasSnapshot && state == SourceState.UP && !halted;
+    }
+
+    /** Venue halted the instrument: still displayed (flagged), not effective. */
+    public boolean isHalted() {
+        return halted;
+    }
+
+    void halted(boolean h) {
+        this.halted = h;
     }
 }

@@ -11,6 +11,7 @@ public final class EngineStats {
     long ladders;
     long quoteCancels;
     long expiredQuotes;
+    long crossedAlerts;
     long lateSpotEvents;
     long spotRekeys;
     long staleTransitions;
@@ -46,6 +47,10 @@ public final class EngineStats {
 
     public long expiredQuotes() {
         return expiredQuotes;
+    }
+
+    public long crossedAlerts() {
+        return crossedAlerts;
     }
 
     public long lateSpotEvents() {

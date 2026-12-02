@@ -38,6 +38,9 @@ final class AggregatedBook {
     boolean dirty;
     boolean stateChanged;
     int triggerSourceId;
+    /** Event time the book became crossed/locked, or 0. */
+    long crossedSince;
+    boolean crossAlerted;
     long triggerTsRecv;
     long triggerTsNorm;
 
@@ -307,6 +310,15 @@ final class AggregatedBook {
 
     long bestAsk() {
         return asksCur.levelCount > 0 ? asksCur.price[0] : Prices.NULL;
+    }
+
+    boolean anyHalted() {
+        for (int s = 0; s < sourceCount; s++) {
+            if (sources[s].isHalted() && sources[s].isDisplayable()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     int crossFlags() {

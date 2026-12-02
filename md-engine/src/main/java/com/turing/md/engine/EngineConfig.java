@@ -24,6 +24,8 @@ public final class EngineConfig {
     private RankingPolicy ranking = new DefaultRanking();
     private EpochClock wallClock;
     private DuplicatePolicy defaultDuplicatePolicy = DuplicatePolicy.MAX;
+    private long crossAlertNanos = 500_000_000L;
+    private EngineListener listener = EngineListener.NONE;
     private final Map<Integer, DuplicatePolicy> duplicatePolicies = new HashMap<>();
     private final Map<Integer, Integer> preferredVenue = new HashMap<>();
 
@@ -59,6 +61,25 @@ public final class EngineConfig {
     public EngineConfig wallClock(EpochClock clock) {
         this.wallClock = clock;
         return this;
+    }
+
+    /** Crossed / locked longer than this raises {@link EngineListener#onCrossedTooLong}. */
+    public EngineConfig crossAlertMillis(long ms) {
+        this.crossAlertNanos = ms * 1_000_000L;
+        return this;
+    }
+
+    public EngineConfig listener(EngineListener l) {
+        this.listener = l == null ? EngineListener.NONE : l;
+        return this;
+    }
+
+    public long crossAlertNanos() {
+        return crossAlertNanos;
+    }
+
+    public EngineListener listener() {
+        return listener;
     }
 
     /** Policy for LP groups without an explicit one (design doc 03 §6: MAX). */
