@@ -110,6 +110,11 @@ engine:
   snapshotIntervalMs: 1000
   crossAlertMs: 500
   outrightRoll: CLEAR        # empty outright books at the 17:00 NY roll; EXPIRED_ONLY keeps future dates
+  views:                     # price-for-size views per size band (doc 03 section 4); no bands = no views
+    bands:
+      default: 1m, 5m, 10m
+      EURUSD: 1m, 2m, 5m, 10m, 25m
+    allocations: false       # combined view allocations too (OQ-12)
   ranking: firm, priority, fresh, size
   duplicates:
     default: MAX

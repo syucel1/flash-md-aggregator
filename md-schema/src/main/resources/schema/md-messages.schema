@@ -93,5 +93,13 @@ struct AggBookBody
             i32 sourceId, i64 qty, i64 effQty, u8 attrs, i64 lastUpdateNs, u16 rank
 
 # ----------------------------------------------------------------------------- ctl.*
+message AggViews id=42 version=1
+    u8 shardId, i64 viewSeq, i64 bookSeq, i64 instrument, i64 tsAgg, u16 flags   # flags: 1 snapshot
+    group bands u8
+        i64 size
+        2 x (bid, ask): i64 sweepVwap, i64 sweepWorst, i64 sweepFilled, i64 faPrice, i64 faPrice2,
+                        i64 combinedVwap, i64 combinedWorst, i64 combinedFilled, i32 faSource, i32 faSource2
+    group allocations u16 : u8 band, u8 side, i32 sourceId, i64 qty, i64 price
+
 message TradeDateRoll id=60 version=1
     i32 previousTradeDate, i32 tradeDate, i64 tsNorm

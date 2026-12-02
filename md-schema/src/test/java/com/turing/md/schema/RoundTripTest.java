@@ -5,8 +5,10 @@ import com.turing.md.common.InstrumentState;
 import com.turing.md.common.LiquidityAttrs;
 import com.turing.md.common.Prices;
 import com.turing.md.common.Side;
+import com.turing.md.common.SourceIds;
 import com.turing.md.common.SourceState;
 import com.turing.md.schema.aggregated.AggBookUpdate;
+import com.turing.md.schema.aggregated.AggViews;
 import com.turing.md.schema.io.ByteArrayBuffer;
 import com.turing.md.schema.normalised.BookDelta;
 import com.turing.md.schema.normalised.BookSnapshot;
@@ -27,7 +29,7 @@ class RoundTripTest {
         MessageTypes.RAW_MD_EVENT, MessageTypes.RAW_SESSION_EVENT,
         MessageTypes.BOOK_SNAPSHOT, MessageTypes.BOOK_DELTA, MessageTypes.QUOTE_LADDER, MessageTypes.QUOTE_CANCEL,
         MessageTypes.SOURCE_STATUS, MessageTypes.INSTRUMENT_STATUS, MessageTypes.TRADE_PRINT, MessageTypes.HEARTBEAT,
-        MessageTypes.AGG_BOOK_UPDATE, MessageTypes.AGG_BOOK_SNAPSHOT, MessageTypes.TRADE_DATE_ROLL,
+        MessageTypes.AGG_BOOK_UPDATE, MessageTypes.AGG_BOOK_SNAPSHOT, MessageTypes.AGG_VIEWS, MessageTypes.TRADE_DATE_ROLL,
     };
 
     @Test
@@ -95,6 +97,28 @@ class RoundTripTest {
         assertEquals(0, a.asks().contribCount(1));
         assertEquals(0, a.asks().rawQty(1));
         assertEquals(5000, a.shardSeq());
+    }
+
+    @Test
+    void viewsRoundTripAndContentComparison() {
+        AggViews v = (AggViews) roundTrip(MessageTypes.AGG_VIEWS);
+        assertEquals(2, v.bandCount());
+        assertEquals(50_000_000, v.bandSize(1));
+        assertEquals(1_053_131, v.sweepVwap(0, 1));
+        assertEquals(Prices.NULL, v.sweepVwap(1, 1));
+        assertEquals(21_000_000, v.sweepFilled(1, 1));
+        assertEquals(SourceIds.of(3, 1), v.faSource2(0, 1));
+        assertEquals(Prices.NULL, v.faPrice(0, 0), "unset side stays unknown");
+        assertEquals(2, v.allocationCount());
+        assertEquals(10_000_000, v.allocQty(1));
+        assertTrue(v.isSnapshot());
+
+        AggViews same = new AggViews();
+        same.copyFrom(v);
+        same.header(1, 78, 5001, v.instrument(), 99, 0);
+        assertTrue(same.sameContentAs(v), "sequence / time / flags don't count");
+        same.combined(0, 1, 1_053_131, 1_053_131, 1_000_000);
+        assertTrue(!same.sameContentAs(v));
     }
 
     @Test

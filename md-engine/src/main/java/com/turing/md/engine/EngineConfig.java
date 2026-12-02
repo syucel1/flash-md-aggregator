@@ -3,6 +3,7 @@ package com.turing.md.engine;
 import com.turing.md.common.time.EpochClock;
 import com.turing.md.engine.ranking.DefaultRanking;
 import com.turing.md.engine.ranking.RankingPolicy;
+import com.turing.md.engine.view.SizeBands;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -26,6 +27,7 @@ public final class EngineConfig {
     private DuplicatePolicy defaultDuplicatePolicy = DuplicatePolicy.MAX;
     private long crossAlertNanos = 500_000_000L;
     private OutrightRoll outrightRoll = OutrightRoll.CLEAR;
+    private SizeBands sizeBands = new SizeBands();
     private EngineListener listener = EngineListener.NONE;
     private final Map<Integer, DuplicatePolicy> duplicatePolicies = new HashMap<>();
     private final Map<Integer, Integer> preferredVenue = new HashMap<>();
@@ -77,6 +79,16 @@ public final class EngineConfig {
 
     public OutrightRoll outrightRoll() {
         return outrightRoll;
+    }
+
+    /** Size bands for the price-for-size views; none = no views published. */
+    public EngineConfig sizeBands(SizeBands b) {
+        this.sizeBands = b;
+        return this;
+    }
+
+    public SizeBands sizeBands() {
+        return sizeBands;
     }
 
     public EngineConfig listener(EngineListener l) {

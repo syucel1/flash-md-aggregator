@@ -2,6 +2,7 @@ package com.turing.md.schema;
 
 import com.turing.md.schema.aggregated.AggBookSnapshot;
 import com.turing.md.schema.aggregated.AggBookUpdate;
+import com.turing.md.schema.aggregated.AggViews;
 import com.turing.md.schema.control.TradeDateRoll;
 import com.turing.md.schema.io.BinaryIn;
 import com.turing.md.schema.normalised.BookDelta;
@@ -37,6 +38,7 @@ public final class MessagePool {
         put(new Heartbeat());
         put(new AggBookUpdate());
         put(new AggBookSnapshot());
+        put(new AggViews());
         put(new TradeDateRoll());
     }
 

@@ -16,6 +16,7 @@ import com.turing.md.schema.MdMessage;
 import com.turing.md.schema.aggregated.AggBook;
 import com.turing.md.schema.aggregated.AggBookSnapshot;
 import com.turing.md.schema.aggregated.AggBookUpdate;
+import com.turing.md.schema.aggregated.AggViews;
 import com.turing.md.schema.control.TradeDateRoll;
 import com.turing.md.schema.normalised.BookDelta;
 import com.turing.md.schema.normalised.BookEntries;
@@ -62,6 +63,11 @@ public final class EngineShard {
     private long[] keyScratch = new long[256];
 
     private final AggBookUpdate update = new AggBookUpdate();
+    // price-for-size views (doc 03 §4): last published per instrument, publish only changes
+    private final ViewBuilder viewBuilder;
+    private final AggViews viewScratch = new AggViews();
+    private final Long2ObjectHashMap<AggViews> lastViews = new Long2ObjectHashMap<>(64);
+    private long viewSeq;
     private final AggBookSnapshot snapshot = new AggBookSnapshot();
     private long shardSeq;
     private long now;
@@ -72,6 +78,7 @@ public final class EngineShard {
         this.sources = sources;
         this.out = out;
         this.snapshotIndex = snapshotIndex;
+        this.viewBuilder = new ViewBuilder(config);
     }
 
     public EngineStats stats() {
@@ -434,8 +441,10 @@ public final class EngineShard {
                 stats.updatesPublished++;
             }
             ab.commit();
+            publishViews(ab);
             if (ab.isEmpty()) {
                 books.remove(ab.instrument());
+                lastViews.remove(ab.instrument());
             }
         }
         dirtyCount = 0;
@@ -472,6 +481,53 @@ public final class EngineShard {
         if (first >= 0 && snapshotIndex != null) {
             snapshotIndex.record(first);
         }
+        snapshotViews(n);
+    }
+
+    /**
+     * Views of a book that just changed, if its pair has size bands and the result differs from
+     * what was last published. Source books can move without the top levels moving (an FA rung
+     * beyond maxDepth), so this runs for every flushed book, not only for changed levels.
+     */
+    private void publishViews(AggregatedBook ab) {
+        long key = ab.instrument();
+        long[] bands = config.sizeBands().forPair(InstrumentKey.ccyPair(key));
+        if (bands.length == 0) {
+            return;
+        }
+        viewScratch.reset();
+        viewScratch.header(config.shardId(), 0, shardSeq, key, tsAgg(), 0);
+        viewBuilder.compute(ab, bands, viewScratch);
+        AggViews last = lastViews.get(key);
+        if (last != null && last.sameContentAs(viewScratch)) {
+            return;
+        }
+        viewScratch.header(config.shardId(), ++viewSeq, shardSeq, key, tsAgg(), 0);
+        out.publish(viewScratch);
+        stats.viewsPublished++;
+        if (last == null) {
+            last = new AggViews();
+            lastViews.put(key, last);
+        }
+        last.copyFrom(viewScratch);
+    }
+
+    /** Snapshot cycle: re-send the views too, so a late joiner has them without waiting for a change. */
+    private void snapshotViews(int n) {
+        for (int i = 0; i < n; i++) {
+            AggViews v = lastViews.get(keyScratch[i]);
+            if (v == null) {
+                continue;
+            }
+            viewScratch.copyFrom(v);
+            viewScratch.header(config.shardId(), ++viewSeq, shardSeq, v.instrument(), tsAgg(), AggViews.FLAG_SNAPSHOT);
+            out.publish(viewScratch);
+            stats.viewsPublished++;
+        }
+    }
+
+    private long tsAgg() {
+        return config.wallClock() != null ? config.wallClock().nanos() : now;
     }
 
     private int sortedKeys() {

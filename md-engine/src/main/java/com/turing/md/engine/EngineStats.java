@@ -17,6 +17,7 @@ public final class EngineStats {
     long staleTransitions;
     long expiredInstruments;
     long rolledOutrights;
+    long viewsPublished;
 
     public long events() {
         return events;
@@ -71,6 +72,10 @@ public final class EngineStats {
     }
 
     /** Outright books emptied at a trade date roll (OutrightRoll.CLEAR). */
+    public long viewsPublished() {
+        return viewsPublished;
+    }
+
     public long rolledOutrights() {
         return rolledOutrights;
     }
