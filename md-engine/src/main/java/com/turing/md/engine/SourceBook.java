@@ -2,13 +2,17 @@ package com.turing.md.engine;
 
 import com.turing.md.common.SourceInfo;
 import com.turing.md.common.SourceState;
+import com.turing.md.engine.book.BookView;
 import com.turing.md.engine.book.DepthBook;
+import com.turing.md.engine.book.LadderBook;
 
 /** One source's book for one instrument plus the state the engine tracks about it. */
 public final class SourceBook {
 
     private final SourceInfo source;
     private final DepthBook book = new DepthBook();
+    private LadderBook ladder;
+    private boolean ladderMode;
     private long instrument;
     private SourceState state = SourceState.UP;
     private byte attrs;
@@ -30,6 +34,36 @@ public final class SourceBook {
 
     public DepthBook book() {
         return book;
+    }
+
+    /** The full amount ladder, created on the first QuoteLadder from this source. */
+    public LadderBook ladder() {
+        if (ladder == null) {
+            ladder = new LadderBook();
+        }
+        return ladder;
+    }
+
+    /** Whether this source streams ladders (set by the first QuoteLadder) or a depth book. */
+    public boolean isLadder() {
+        return ladderMode;
+    }
+
+    void ladderMode(boolean on) {
+        this.ladderMode = on;
+    }
+
+    /** Whichever book this source actually feeds. */
+    public BookView view() {
+        return ladderMode ? ladder() : book;
+    }
+
+    /** Drops all liquidity (both kinds). */
+    void clearBooks() {
+        book.clear();
+        if (ladder != null) {
+            ladder.clear();
+        }
     }
 
     public long instrument() {

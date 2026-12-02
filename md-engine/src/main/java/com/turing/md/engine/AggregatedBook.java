@@ -4,7 +4,7 @@ import com.turing.md.common.InstrumentKey;
 import com.turing.md.common.LiquidityAttrs;
 import com.turing.md.common.Prices;
 import com.turing.md.common.Side;
-import com.turing.md.engine.book.PriceLevels;
+import com.turing.md.engine.book.BookView;
 import com.turing.md.engine.ranking.RankingPolicy;
 import com.turing.md.schema.aggregated.AggBook;
 import com.turing.md.schema.aggregated.AggSide;
@@ -14,11 +14,14 @@ import java.util.Arrays;
 /**
  * Aggregated level book for one instrument (design doc 03 §3).
  *
- * <p>Phase 0 builds the top {@code maxDepth} levels with a k-way merge over the source books on
- * every flush and diffs against what was published last time. With a handful of sources and 20
- * levels that's a few hundred comparisons, comfortably inside the latency budget; the incremental
- * maintenance described in doc 03 §3.2 comes with full amount ladders (TRNGMD-102), where the
- * cumulative effective sizes make a rebuild per update more expensive.
+ * <p>Builds the top {@code maxDepth} levels with a k-way merge over the source books on every
+ * flush and diffs against what was published last time. Each source contributes the increment of
+ * its <i>cumulative effective</i> size at every level (running sum for CLOBs, largest rung for full
+ * amount ladders), so summing effective down the book gives what is really dealable; LP groups
+ * (same bank on several venues) are then collapsed per {@link DuplicatePolicy}.
+ *
+ * <p>With a handful of sources and 20 levels the rebuild is a few hundred comparisons. Incremental
+ * maintenance (doc 03 §3.2) stays on the list for when the latency numbers ask for it.
  */
 final class AggregatedBook {
 
@@ -99,26 +102,75 @@ final class AggregatedBook {
 
     // ------------------------------------------------------------------ build
 
-    void rebuild(int maxDepth, RankingPolicy ranking) {
-        build(Side.BID, bidsCur, maxDepth, ranking);
-        build(Side.ASK, asksCur, maxDepth, ranking);
+    // per-build scratch, sized with the source array
+    private long[] cum = new long[4];
+    private long[] prevCum = new long[4];
+    private long[] rawAt = new long[4];
+    private long[] effAt = new long[4];
+    private boolean[] atLevel = new boolean[4];
+    private boolean[] dupAt = new boolean[4];
+    private int[] group = new int[4];
+    private long[] groupCum = new long[4];
+
+    void rebuild(EngineConfig config) {
+        ensureScratch();
+        assignGroups(config);
+        build(Side.BID, bidsCur, config);
+        build(Side.ASK, asksCur, config);
     }
 
-    private void build(Side side, AggLevels out, int maxDepth, RankingPolicy ranking) {
+    private void ensureScratch() {
+        if (cum.length < sources.length) {
+            int n = sources.length;
+            cum = new long[n];
+            prevCum = new long[n];
+            rawAt = new long[n];
+            effAt = new long[n];
+            atLevel = new boolean[n];
+            dupAt = new boolean[n];
+            group = new int[n];
+            groupCum = new long[n];
+        }
+    }
+
+    /**
+     * Duplicate-LP groups (doc 03 §6): sources sharing a non-zero lpId whose policy isn't SUM.
+     * group[s] = index of the group's first member, or -1 if the source counts on its own.
+     */
+    private void assignGroups(EngineConfig config) {
+        for (int s = 0; s < sourceCount; s++) {
+            group[s] = -1;
+            int lp = sources[s].source().lpId();
+            if (config.duplicatePolicy(lp) == DuplicatePolicy.SUM) {
+                continue;
+            }
+            for (int o = 0; o < s; o++) {
+                if (sources[o].source().lpId() == lp) {
+                    group[s] = group[o] >= 0 ? group[o] : o;
+                    group[o] = group[s];
+                    break;
+                }
+            }
+        }
+    }
+
+    private void build(Side side, AggLevels out, EngineConfig config) {
         out.clear();
         for (int s = 0; s < sourceCount; s++) {
             cursor[s] = 0;
+            cum[s] = 0;
+            groupCum[s] = 0;
         }
-        while (out.levelCount < maxDepth) {
+        while (out.levelCount < config.maxDepth()) {
             long best = Prices.NULL;
             for (int s = 0; s < sourceCount; s++) {
                 SourceBook sb = sources[s];
                 if (!sb.isDisplayable()) {
                     continue;
                 }
-                PriceLevels lv = sb.book().side(side);
-                if (cursor[s] < lv.count()) {
-                    long px = lv.price(cursor[s]);
+                BookView v = sb.view();
+                if (cursor[s] < v.levelCount(side)) {
+                    long px = v.price(side, cursor[s]);
                     if (best == Prices.NULL || side.isBetter(px, best)) {
                         best = px;
                     }
@@ -127,31 +179,108 @@ final class AggregatedBook {
             if (best == Prices.NULL) {
                 break;
             }
-            int level = out.beginLevel(best);
+            // pass 1: who quotes this price, and how far each source's cumulative effective moved
             for (int s = 0; s < sourceCount; s++) {
+                prevCum[s] = cum[s];
+                atLevel[s] = false;
+                dupAt[s] = false;
+                effAt[s] = 0;
                 SourceBook sb = sources[s];
                 if (!sb.isDisplayable()) {
                     continue;
                 }
-                PriceLevels lv = sb.book().side(side);
-                if (cursor[s] < lv.count() && lv.price(cursor[s]) == best) {
-                    long qty = lv.qty(cursor[s]);
-                    byte attrs = sb.attrs();
-                    // phase 0: sweepable only, so effective == displayed size for sources that are UP
-                    long eff = sb.isEffective() ? qty : 0;
-                    out.addContribution(sb.sourceId(), qty, eff, attrs, sb.lastUpdateNs(), sb.source().priority());
-                    out.raw[level] += qty;
-                    out.effective[level] += eff;
-                    if (LiquidityAttrs.isSweepable(attrs)) {
-                        out.sweepable[level] += qty;
-                    }
-                    if (LiquidityAttrs.isFirm(attrs)) {
-                        out.firm[level] += eff;
-                    }
+                BookView v = sb.view();
+                if (cursor[s] < v.levelCount(side) && v.price(side, cursor[s]) == best) {
+                    atLevel[s] = true;
+                    rawAt[s] = v.rawQty(side, cursor[s]);
+                    cum[s] = v.hasCumulativeEffective() ? v.cumulativeEffective(side, cursor[s]) : cum[s] + rawAt[s];
                     cursor[s]++;
                 }
             }
-            rank(out, level, ranking);
+            // pass 2: effective contribution per source
+            for (int s = 0; s < sourceCount; s++) {
+                if (atLevel[s] && group[s] < 0 && sources[s].isEffective()) {
+                    effAt[s] = cum[s] - prevCum[s];
+                }
+            }
+            for (int g = 0; g < sourceCount; g++) {
+                if (group[g] == g) {
+                    applyGroup(g, config);
+                }
+            }
+            int level = out.beginLevel(best);
+            for (int s = 0; s < sourceCount; s++) {
+                if (!atLevel[s]) {
+                    continue;
+                }
+                SourceBook sb = sources[s];
+                byte attrs = LiquidityAttrs.withDuplicate(sb.attrs(), dupAt[s]);
+                out.addContribution(sb.sourceId(), rawAt[s], effAt[s], attrs, sb.lastUpdateNs(), sb.source().priority());
+                out.raw[level] += rawAt[s];
+                out.effective[level] += effAt[s];
+                if (LiquidityAttrs.isSweepable(attrs)) {
+                    out.sweepable[level] += rawAt[s];
+                }
+                if (LiquidityAttrs.isFirm(attrs)) {
+                    out.firm[level] += effAt[s];
+                }
+            }
+            rank(out, level, config.ranking());
+        }
+    }
+
+    /**
+     * Effective contribution of one LP group at the current level. The group's cumulative
+     * effective is MAX (or the preferred member's); the increment goes to the member that set it,
+     * everyone else in the group quoting this price is marked duplicate.
+     */
+    private void applyGroup(int g, EngineConfig config) {
+        int lp = sources[g].source().lpId();
+        DuplicatePolicy policy = config.duplicatePolicy(lp);
+        int preferred = -1;
+        if (policy == DuplicatePolicy.PREFER) {
+            int venue = config.preferredVenue(lp);
+            for (int s = 0; s < sourceCount; s++) {
+                if (group[s] == g && sources[s].isEffective() && sources[s].source().venueId() == venue) {
+                    preferred = s;
+                    break;
+                }
+            }
+        }
+        long groupNow;
+        int winner = -1;
+        if (preferred >= 0) {
+            groupNow = cum[preferred];
+            winner = atLevel[preferred] ? preferred : -1;
+        } else {
+            groupNow = 0;
+            for (int s = 0; s < sourceCount; s++) {
+                if (group[s] == g && sources[s].isEffective() && cum[s] > groupNow) {
+                    groupNow = cum[s];
+                }
+            }
+            for (int s = 0; s < sourceCount; s++) {
+                // the member that moved the group max at this level; sources are in id order so ties are stable
+                if (group[s] == g && atLevel[s] && sources[s].isEffective() && cum[s] == groupNow) {
+                    winner = s;
+                    break;
+                }
+            }
+        }
+        long inc = groupNow - groupCum[g];
+        groupCum[g] = groupNow;
+        for (int s = 0; s < sourceCount; s++) {
+            if (group[s] != g || !atLevel[s]) {
+                continue;
+            }
+            if (!sources[s].isEffective()) {
+                effAt[s] = 0; // stale, not a duplicate
+            } else if (s == winner && inc > 0) {
+                effAt[s] = inc;
+            } else {
+                effAt[s] = 0;
+                dupAt[s] = true;
+            }
         }
     }
 

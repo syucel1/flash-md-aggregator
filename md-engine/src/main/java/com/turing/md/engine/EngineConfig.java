@@ -5,6 +5,8 @@ import com.turing.md.engine.ranking.DefaultRanking;
 import com.turing.md.engine.ranking.RankingPolicy;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Per shard settings.
@@ -21,6 +23,9 @@ public final class EngineConfig {
     private long snapshotIntervalNanos = 1_000_000_000L;
     private RankingPolicy ranking = new DefaultRanking();
     private EpochClock wallClock;
+    private DuplicatePolicy defaultDuplicatePolicy = DuplicatePolicy.MAX;
+    private final Map<Integer, DuplicatePolicy> duplicatePolicies = new HashMap<>();
+    private final Map<Integer, Integer> preferredVenue = new HashMap<>();
 
     public EngineConfig(int shardId) {
         this.shardId = shardId;
@@ -54,6 +59,38 @@ public final class EngineConfig {
     public EngineConfig wallClock(EpochClock clock) {
         this.wallClock = clock;
         return this;
+    }
+
+    /** Policy for LP groups without an explicit one (design doc 03 §6: MAX). */
+    public EngineConfig defaultDuplicatePolicy(DuplicatePolicy p) {
+        this.defaultDuplicatePolicy = p;
+        return this;
+    }
+
+    public EngineConfig duplicatePolicy(int lpId, DuplicatePolicy p) {
+        duplicatePolicies.put(lpId, p);
+        return this;
+    }
+
+    /** PREFER policy for {@code lpId}: only its member on {@code venueId} counts. */
+    public EngineConfig preferVenue(int lpId, int venueId) {
+        duplicatePolicies.put(lpId, DuplicatePolicy.PREFER);
+        preferredVenue.put(lpId, venueId);
+        return this;
+    }
+
+    /** lpId 0 = anonymous, always SUM. */
+    public DuplicatePolicy duplicatePolicy(int lpId) {
+        if (lpId == 0) {
+            return DuplicatePolicy.SUM;
+        }
+        DuplicatePolicy p = duplicatePolicies.get(lpId);
+        return p != null ? p : defaultDuplicatePolicy;
+    }
+
+    public int preferredVenue(int lpId) {
+        Integer v = preferredVenue.get(lpId);
+        return v == null ? 0 : v;
     }
 
     public int shardId() {

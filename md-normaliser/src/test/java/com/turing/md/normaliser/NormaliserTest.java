@@ -23,6 +23,8 @@ import com.turing.md.schema.io.ByteArrayBuffer;
 import com.turing.md.schema.normalised.BookDelta;
 import com.turing.md.schema.normalised.BookSnapshot;
 import com.turing.md.schema.normalised.Heartbeat;
+import com.turing.md.schema.normalised.QuoteCancel;
+import com.turing.md.schema.normalised.QuoteLadder;
 import com.turing.md.schema.normalised.SourceStatus;
 import com.turing.md.schema.raw.RawMdEvent;
 import com.turing.md.schema.raw.RawSessionEvent;
@@ -152,6 +154,35 @@ class NormaliserTest {
 
         normaliser.onMessage(raw(T360, RawMdEvent.Kind.SNAPSHOT, "GBPUSD").lpName("BankZ"));
         assertEquals(1, normaliser.stats().unknownSource());
+    }
+
+    @Test
+    void streamedLadderBecomesQuoteLadderSortedBySize() {
+        RawMdEvent e = raw(T360, RawMdEvent.Kind.QUOTE, "GBPUSD").lpName("BankA").quoteRef("Q-77").expiryNs(clock.nanos() + 500_000_000L);
+        e.addEntry(0, 1, 0, 127470, -5, 10, 0, 0)   // 10m @ 1.27470
+         .addEntry(0, 1, 0, 127460, -5, 1, 0, 1)    //  1m @ 1.27460
+         .addEntry(0, 0, 0, 127440, -5, 5, 0, 2)    //  5m bid
+         .addEntry(0, 1, 0, 127465, -5, 5, 0, 3);   //  5m @ 1.27465
+        normaliser.onMessage(e);
+        QuoteLadder q = only(QuoteLadder.class).get(0);
+        assertEquals(BANK_A, q.header().sourceId());
+        assertEquals(Normaliser.quoteIdOf("Q-77"), q.quoteId());
+        assertEquals(clock.nanos() + 500_000_000L, q.expiryNs());
+        assertEquals(3, q.asks().count());
+        assertEquals(1_000_000, q.asks().size(0));
+        assertEquals(1_274_600, q.asks().price(0));
+        assertEquals(10_000_000, q.asks().size(2));
+        assertEquals(1, q.bids().count());
+        assertTrue(LiquidityAttrs.isFullAmount(q.header().attrs()));
+        assertEquals(1, normaliser.stats().ladders());
+    }
+
+    @Test
+    void emptyLadderMeansTheLpPulledItsPrices() {
+        normaliser.onMessage(raw(T360, RawMdEvent.Kind.QUOTE, "GBPUSD").lpName("BankA").quoteRef("Q-78"));
+        QuoteCancel c = only(QuoteCancel.class).get(0);
+        assertEquals(QuoteCancel.REASON_EMPTY_LADDER, c.reason());
+        assertEquals(BANK_A, c.header().sourceId());
     }
 
     @Test

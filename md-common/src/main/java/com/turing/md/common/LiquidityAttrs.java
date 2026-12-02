@@ -10,6 +10,8 @@ package com.turing.md.common;
  *  bits 2-3  entry kind       0 = level, 1 = order, 2 = quote
  *  bit 4     indicative       non-dealable
  *  bit 5     off market       flagged by the normaliser's off-market filter
+ *  bit 6     duplicate        (engine output only) same LP counted through another venue,
+ *                             this contribution adds nothing to effective size
  * </pre>
  */
 public final class LiquidityAttrs {
@@ -20,6 +22,7 @@ public final class LiquidityAttrs {
     public static final int ENTRY_KIND_MASK = 0b11 << ENTRY_KIND_SHIFT;
     public static final int INDICATIVE_BIT = 1 << 4;
     public static final int OFF_MARKET_BIT = 1 << 5;
+    public static final int DUPLICATE_BIT = 1 << 6;
 
     private LiquidityAttrs() {
     }
@@ -61,6 +64,14 @@ public final class LiquidityAttrs {
         return (attrs & OFF_MARKET_BIT) != 0;
     }
 
+    public static boolean isDuplicate(byte attrs) {
+        return (attrs & DUPLICATE_BIT) != 0;
+    }
+
+    public static byte withDuplicate(byte attrs, boolean on) {
+        return (byte) (on ? attrs | DUPLICATE_BIT : attrs & ~DUPLICATE_BIT);
+    }
+
     public static byte withIndicative(byte attrs, boolean on) {
         return (byte) (on ? attrs | INDICATIVE_BIT : attrs & ~INDICATIVE_BIT);
     }
@@ -91,6 +102,9 @@ public final class LiquidityAttrs {
         }
         if (isOffMarket(attrs)) {
             sb.append("/OFF");
+        }
+        if (isDuplicate(attrs)) {
+            sb.append("/DUP");
         }
         return sb.toString();
     }

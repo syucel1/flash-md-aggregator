@@ -24,7 +24,7 @@ struct Header
     u8    attrs             # LiquidityAttrs
 
 # ----------------------------------------------------------------------------- raw.<venue>
-message RawMdEvent id=10 version=1
+message RawMdEvent id=10 version=2
     u16 venueId, i64 adapterSeq, i64 venueSeq, i64 tsVenue, i64 tsRecv, u16 flags
     u8 kind                 # SNAPSHOT, INCREMENTAL, QUOTE, QUOTE_CANCEL, SECURITY_STATUS
     ascii symbol, ascii tenor, ascii lpName, ascii quoteRef
@@ -32,6 +32,7 @@ message RawMdEvent id=10 version=1
     group entries u16
         u8 action, u8 side, i64 entryId, i64 priceMantissa, i8 priceExponent,
         i64 sizeMantissa, i8 sizeExponent, i32 position
+    i64 expiryNs            # v2: quote validity, 0 = none
 
 message RawSessionEvent id=11 version=1
     u16 venueId, i64 adapterSeq, i64 tsRecv, u8 type, ascii lpName, ascii text

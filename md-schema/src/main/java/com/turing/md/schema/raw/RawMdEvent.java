@@ -52,6 +52,8 @@ public final class RawMdEvent implements MdMessage {
     private final StringBuilder quoteRef = new StringBuilder(32);
     private int settlDate;
     private int statusCode;
+    /** v2: venue quote validity (epoch ns), 0 = none. */
+    private long expiryNs;
 
     // entry group
     private int entryCount;
@@ -71,7 +73,7 @@ public final class RawMdEvent implements MdMessage {
 
     @Override
     public int schemaVersion() {
-        return 1;
+        return 2;
     }
 
     /** Appends an entry. Side: 0 bid, 1 ask. Action: 0 new, 1 change, 2 delete (FIX 279). */
@@ -133,6 +135,7 @@ public final class RawMdEvent implements MdMessage {
             out.writeByte(sizeExponent[i]);
             out.writeInt(position[i]);
         }
+        out.writeLong(expiryNs);
     }
 
     @Override
@@ -170,6 +173,7 @@ public final class RawMdEvent implements MdMessage {
             position[i] = in.readInt();
         }
         entryCount = n;
+        expiryNs = version >= 2 && in.remaining() >= 8 ? in.readLong() : 0;
         long left = in.remaining();
         if (left > 0) {
             in.skip(left);
@@ -191,6 +195,7 @@ public final class RawMdEvent implements MdMessage {
         quoteRef.setLength(0);
         settlDate = 0;
         statusCode = 0;
+        expiryNs = 0;
         entryCount = 0;
     }
 
@@ -321,6 +326,15 @@ public final class RawMdEvent implements MdMessage {
 
     public RawMdEvent statusCode(int v) {
         statusCode = v;
+        return this;
+    }
+
+    public long expiryNs() {
+        return expiryNs;
+    }
+
+    public RawMdEvent expiryNs(long v) {
+        expiryNs = v;
         return this;
     }
 

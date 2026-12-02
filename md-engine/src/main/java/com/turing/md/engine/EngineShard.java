@@ -92,8 +92,11 @@ public final class EngineShard {
                 onSourceStatus(s);
             } else if (msg instanceof Heartbeat) {
                 checkStaleness();
-            } else if (msg instanceof QuoteLadder || msg instanceof QuoteCancel) {
-                stats.ignoredFullAmount++; // TRNGMD-102
+                checkExpiry();
+            } else if (msg instanceof QuoteLadder q) {
+                onQuoteLadder(q);
+            } else if (msg instanceof QuoteCancel c) {
+                onQuoteCancel(c);
             }
         } else if (msg instanceof TradeDateRoll r) {
             advance(r.tsNorm());
@@ -210,6 +213,50 @@ public final class EngineShard {
         touched(sb, h);
     }
 
+    private void onQuoteLadder(QuoteLadder q) {
+        Header h = q.header();
+        SourceBook sb = sourceBook(h);
+        if (sb == null) {
+            return;
+        }
+        if (!sb.isLadder()) {
+            sb.ladderMode(true);
+            sb.book().clear();
+        }
+        sb.ladder().load(q.quoteId(), q.expiryNs(), q.bids(), q.asks());
+        sb.attrs(h.attrs());
+        // a ladder is a full replacement, so every one is as good as a snapshot
+        sb.snapshotApplied();
+        stats.ladders++;
+        touched(sb, h);
+    }
+
+    private void onQuoteCancel(QuoteCancel c) {
+        Header h = c.header();
+        SourceBook sb = sourceBook(h);
+        if (sb == null) {
+            return;
+        }
+        sb.ladder().clear();
+        stats.quoteCancels++;
+        touched(sb, h);
+    }
+
+    /** Ladders past their venue expiry are pulled on the next heartbeat. */
+    private void checkExpiry() {
+        books.forEach((key, ab) -> {
+            for (int i = 0; i < ab.sourceCount(); i++) {
+                SourceBook sb = ab.source(i);
+                if (sb.isLadder() && !sb.ladder().isEmpty() && sb.ladder().isExpired(now)) {
+                    sb.ladder().clear();
+                    stats.expiredQuotes++;
+                    ab.stateChanged = true;
+                    markDirty(ab, sb.sourceId(), sb.lastUpdateNs(), now);
+                }
+            }
+        });
+    }
+
     private void touched(SourceBook sb, Header h) {
         sb.touched(h.tsRecv());
         AggregatedBook ab = books.get(sb.instrument());
@@ -269,7 +316,7 @@ public final class EngineShard {
         sb.state(state);
         if (state == SourceState.DOWN) {
             // session gone: the book is meaningless now, a fresh snapshot rebuilds it
-            sb.book().clear();
+            sb.clearBooks();
             sb.resetSnapshot();
         } else if (state == SourceState.RECOVERING) {
             // keep the content for diagnostics, but never show it again until a fresh snapshot
@@ -315,7 +362,7 @@ public final class EngineShard {
         for (int i = 0; i < dirtyCount; i++) {
             AggregatedBook ab = dirty[i];
             dirty[i] = null;
-            ab.rebuild(config.maxDepth(), config.ranking());
+            ab.rebuild(config);
             update.reset();
             int changed = ab.writeChanges(update);
             if (changed > 0 || ab.stateChanged) {
