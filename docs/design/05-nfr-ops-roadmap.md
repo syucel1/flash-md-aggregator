@@ -134,6 +134,36 @@ flowchart LR
 | **3 Production hardening** | DR host and failover runbook; full metrics and alerts; soak and chaos; venue production certification | Go-live readiness review |
 | **4 Evolution** | Aeron migration evaluation (ADR-001 triggers); fee-adjusted views; quality-aware ranking from execution feedback; swaps/NDF; input to the smart order router | Per-item ADRs |
 
+### 9.1 Commit-level plan
+
+Each phase is delivered on its own feature branch, named `feature/TRNGMD-<n>_<Summary>` (101 for phase 0, 102 for phase 1, and so on), in 5–6 reviewable commits of roughly 1.5–2.5K lines each. The line counts are estimates for production code, tests excluded.
+
+| Phase | Branch | # | Commit |
+|---|---|---|---|
+| 0 Foundations (~15K) | `TRNGMD-101_Foundations` | 1 | Gradle multi-module skeleton, CI, code style, benchmark module and zero-allocation test gate |
+| | | 2 | `md-common` + `md-schema`: IDs, scaled prices, message classes and binary codecs |
+| | | 3 | Holiday calendars, spot and tenor date calculator, trade-date clock, with golden tests |
+| | | 4 | Transport API + Chronicle Queue implementation (and in-memory one for tests), snapshot index |
+| | | 5 | Adapter SPI, FIX common, venue simulator (acceptor) and simulator adapter |
+| | | 6 | Normaliser, engine for sweepable spot, deterministic replay test |
+| 1 Spot end-to-end (~13K) | `TRNGMD-102_SpotEndToEnd` | 1 | Full-amount ladder book, effective sizes, duplicate-LP policies |
+| | | 2 | Ranking policy, filter profiles, stale/crossed handling, snapshots |
+| | | 3 | LSEG Matching adapter |
+| | | 4 | 360T adapter |
+| | | 5 | GUI gateway: WebSocket, conflation, back-pressure, authentication |
+| | | 6 | Trader view: spot depth ladder with composition drill-down |
+| 2 Forwards and algos (~12K) | `TRNGMD-103_ForwardsAndAlgos` | 1 | Forward subscriptions, outright model, tenor resolution, trade-date roll |
+| | | 2 | Request-for-stream forwards in the adapters |
+| | | 3 | Views: sweep VWAP, full-amount ladder, combined best price for size |
+| | | 4 | `md-client` library: local mirror, bootstrap, resync, optional conflation |
+| | | 5 | Cross-host replication set-up and tests; forwards grid and size bands in the trader view |
+| 3 Production hardening (~8K) | `TRNGMD-104_Hardening` | 1 | Per-hop latency metrics, Prometheus export |
+| | | 2 | Alerts, admin CLI/REST, audited config changes |
+| | | 3 | DR failover and engine restart from replay |
+| | | 4 | Soak and chaos test suites |
+| | | 5 | Archive and Parquet export, performance tuning, go-live checklist |
+| 4 Evolution | `TRNGMD-105_…` onwards | – | One branch per item, each with its own ADR: Aeron transport, SBE codecs, fee-adjusted views, quality-aware ranking, swaps/NDF |
+
 ## 10. Consolidated open questions
 
 | ID | Question | Doc |

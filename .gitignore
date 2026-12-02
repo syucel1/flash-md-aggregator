@@ -5,3 +5,8 @@ __pycache__/
 build/
 .gradle/
 out/
+*.log
+# chronicle queue files created by local runs / tests
+*.cq4
+*.cq4t
+queues/

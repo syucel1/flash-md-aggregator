@@ -1,0 +1,92 @@
+# Turing MD message schema
+#
+# This file is the written contract for the md.* streams (design doc 04 §4). The Java classes
+# in md-schema are hand written against it for now; SBE codecs will be generated from it when
+# we move to Aeron. Rules:
+#   - little endian, every body starts with a 1 byte schema version
+#   - fields are only ever APPENDED; readers skip trailing bytes they don't know
+#   - never re-use a type id, retire it
+#   - ascii = u16 length + bytes
+#
+# Type ids: 1x raw.<venue>, 2x md.normalised, 4x md.aggregated.sN, 6x ctl.*
+
+# ----------------------------------------------------------------------------- shared
+struct Header
+    u16   venueId
+    i32   sourceId          # venueId << 16 | lpSlot
+    i64   instrument        # ccyPair << 32 | product << 28 | valueDate(yyyymmdd)
+    i64   venueSeq
+    i64   adapterSeq
+    i64   tsVenue           # epoch ns, 0 if venue sends none
+    i64   tsRecv            # epoch ns, NIC/socket receive in adapter
+    i64   tsNorm            # epoch ns, normaliser publish
+    u16   flags             # EventFlags
+    u8    attrs             # LiquidityAttrs
+
+# ----------------------------------------------------------------------------- raw.<venue>
+message RawMdEvent id=10 version=1
+    u16 venueId, i64 adapterSeq, i64 venueSeq, i64 tsVenue, i64 tsRecv, u16 flags
+    u8 kind                 # SNAPSHOT, INCREMENTAL, QUOTE, QUOTE_CANCEL, SECURITY_STATUS
+    ascii symbol, ascii tenor, ascii lpName, ascii quoteRef
+    i32 settlDate, i32 statusCode
+    group entries u16
+        u8 action, u8 side, i64 entryId, i64 priceMantissa, i8 priceExponent,
+        i64 sizeMantissa, i8 sizeExponent, i32 position
+
+message RawSessionEvent id=11 version=1
+    u16 venueId, i64 adapterSeq, i64 tsRecv, u8 type, ascii lpName, ascii text
+
+# ----------------------------------------------------------------------------- md.normalised
+message BookSnapshot id=20 version=1
+    Header
+    group bids u16 : i64 price, i64 qty, i64 entryId
+    group asks u16 : i64 price, i64 qty, i64 entryId
+
+message BookDelta id=21 version=1
+    Header
+    u8 action, u8 side, i64 entryId, i64 price, i64 qty
+
+message QuoteLadder id=22 version=1
+    Header
+    i64 quoteId, i64 expiryNs
+    group bids u8 : i64 size, i64 price
+    group asks u8 : i64 size, i64 price
+
+message QuoteCancel id=23 version=1
+    Header
+    i64 quoteId, u8 reason
+
+message SourceStatus id=24 version=1
+    Header
+    u8 state, ascii reason
+
+message InstrumentStatus id=25 version=1
+    Header
+    u8 state
+
+message TradePrint id=26 version=1
+    Header
+    i64 price, i64 qty, i8 aggressorSide
+
+message Heartbeat id=27 version=1
+    Header
+
+# ----------------------------------------------------------------------------- md.aggregated.sN
+message AggBookUpdate id=40 version=1
+    AggBookBody
+
+message AggBookSnapshot id=41 version=1
+    AggBookBody
+
+struct AggBookBody
+    u16 shardId, i64 shardSeq, i64 instrument, i64 tsAgg,
+    i64 triggerTsRecv, i64 triggerTsNorm, i32 triggerSourceId,
+    i64 bestBid, i64 bestAsk, u16 flags
+    group bids u16 / asks u16
+        i64 price, i64 rawQty, i64 effectiveQty, i64 sweepableQty, i64 firmQty
+        group contributions u16
+            i32 sourceId, i64 qty, i64 effQty, u8 attrs, i64 lastUpdateNs, u16 rank
+
+# ----------------------------------------------------------------------------- ctl.*
+message TradeDateRoll id=60 version=1
+    i32 previousTradeDate, i32 tradeDate, i64 tsNorm
