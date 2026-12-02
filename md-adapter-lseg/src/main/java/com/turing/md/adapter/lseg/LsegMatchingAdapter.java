@@ -42,6 +42,7 @@ public final class LsegMatchingAdapter extends PacedFixMdAdapter {
     private final LsegSettings settings;
     private final Set<String> venueSymbols = ConcurrentHashMap.newKeySet();
     private final AtomicLong snapReqIds = new AtomicLong();
+    private final Set<String> warnedForwards = ConcurrentHashMap.newKeySet();
     private SilenceWatchdog watchdog;
     private LsegSessionStatus sessionStatus;
     private volatile long silentRecoveries;
@@ -99,6 +100,20 @@ public final class LsegMatchingAdapter extends PacedFixMdAdapter {
                 }
             }
         }
+    }
+
+    /** LSEG Matching is a spot CLOB: forwards live elsewhere (FXall RFS), so say so once per subscription. */
+    @Override
+    protected void subscribeForward(Subscription s) {
+        if (warnedForwards.add(s.toString())) {
+            LOG.warn("{}: {} ignored, LSEG Matching has no forward books (subscribe forwards on an RFS venue)",
+                    config().name(), s);
+        }
+    }
+
+    @Override
+    protected void unsubscribeForward(Subscription s) {
+        warnedForwards.remove(s.toString());
     }
 
     @Override

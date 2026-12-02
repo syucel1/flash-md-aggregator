@@ -55,6 +55,9 @@ venues:
     name: 360T              # multi-bank platform, one source per LP stream
     symbolFormat: SLASH
     subscribe: [EURUSD, GBPUSD, USDJPY]
+    forwards:                 # pairs x tenors streamed as forwards (default tenors: SN,1W,2W,1M,2M,3M,6M,1Y)
+      pairs: [EURUSD, GBPUSD]
+      tenors: SN, 1W, 1M, 3M
     connection:
       host: localhost
       port: 7000
@@ -70,6 +73,11 @@ venues:
       firmConditions: A
       quoteSizes: 1m, 5m, 10m
       quietLpMs: 30000
+      forwardsVia: RFS          # QuoteRequest per tenor and amount (MD: market data like spot)
+      forwardSizes: 1m, 5m
+      rfsSilenceMs: 10000
+      rfsRetryMs: 1000
+      pointsUnit: RATE
       username: TURINGMD
       passwordRef: env:T360_FIX_PASSWORD
     sizeMultiplier: 1
@@ -127,4 +135,5 @@ gateway:
 
 devstack:
   pairs: [EURUSD, GBPUSD, USDJPY]
+  forwardTenors: SN, 1W, 1M, 3M   # sim streams these as forward books too (empty = spot only)
   intervalMicros: 2000

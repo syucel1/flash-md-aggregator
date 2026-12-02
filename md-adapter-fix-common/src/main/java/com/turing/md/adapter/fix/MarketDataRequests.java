@@ -4,6 +4,7 @@ import quickfix.field.MDEntryType;
 import quickfix.field.MDReqID;
 import quickfix.field.MDUpdateType;
 import quickfix.field.MarketDepth;
+import quickfix.field.SettlType;
 import quickfix.field.SubscriptionRequestType;
 import quickfix.field.Symbol;
 import quickfix.fix44.MarketDataRequest;
@@ -29,6 +30,32 @@ public final class MarketDataRequests {
         addEntryTypes(req);
         MarketDataRequest.NoRelatedSym sym = new MarketDataRequest.NoRelatedSym();
         sym.set(new Symbol(symbol));
+        req.addGroup(sym);
+        return req;
+    }
+
+    /**
+     * Streamed forward for one tenor: as {@link #subscribe} plus SettlType (63) in the symbol group,
+     * FIX 4.4 tenor form ("M1", "W1", "C" for SN). Not in the 4.4 group definition, but where FX
+     * venues expect it; venue dialects move it if theirs differs (OQ-8).
+     */
+    public static MarketDataRequest subscribeForward(String reqId, String symbol, String settlType, int depth) {
+        MarketDataRequest req = new MarketDataRequest(new MDReqID(reqId), new SubscriptionRequestType(SUBSCRIBE), new MarketDepth(depth));
+        req.set(new MDUpdateType(0)); // full refresh: forward streams are replaced, not patched
+        addEntryTypes(req);
+        MarketDataRequest.NoRelatedSym sym = new MarketDataRequest.NoRelatedSym();
+        sym.set(new Symbol(symbol));
+        sym.setString(SettlType.FIELD, settlType);
+        req.addGroup(sym);
+        return req;
+    }
+
+    public static MarketDataRequest unsubscribeForward(String reqId, String symbol, String settlType) {
+        MarketDataRequest req = new MarketDataRequest(new MDReqID(reqId), new SubscriptionRequestType(UNSUBSCRIBE), new MarketDepth(0));
+        addEntryTypes(req);
+        MarketDataRequest.NoRelatedSym sym = new MarketDataRequest.NoRelatedSym();
+        sym.set(new Symbol(symbol));
+        sym.setString(SettlType.FIELD, settlType);
         req.addGroup(sym);
         return req;
     }
