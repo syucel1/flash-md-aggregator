@@ -10,6 +10,14 @@ venues:
   - id: 99
     name: SIM               # in-house simulator, used by `md-app devstack` and integration tests
     symbolFormat: SLASH
+    subscribe: [EURUSD, GBPUSD, USDJPY]
+    connection:             # for `md-app adapter --venue SIM` against a separately started SimVenueMain
+      host: localhost
+      port: 9878
+      senderCompId: TURINGMD
+      targetCompId: SIMVENUE
+    adapter:
+      type: sim
     sources:
       - name: SIM
         priority: 1
@@ -18,6 +26,24 @@ venues:
   - id: 1
     name: LSEG              # LSEG Matching, sweepable CLOB
     symbolFormat: SLASH
+    subscribe: [EURUSD, GBPUSD, USDJPY]
+    connection:             # conformance environment; prod values come from the deployment overlay
+      host: localhost
+      port: 4501
+      senderCompId: TURINGMD
+      targetCompId: LSEGMATCH
+      heartbeatSeconds: 30
+    adapter:
+      type: lseg
+      bookType: MBP
+      marketDepth: 0
+      recovery: SNAPSHOT
+      requestsPerSecond: 20
+      requestBurst: 10
+      silenceMs: 5000
+      venueSilenceMs: 3000
+      username: TURINGMD01
+      passwordRef: env:LSEG_FIX_PASSWORD
     sources:
       - name: LSEG
         liquidity: SWEEPABLE

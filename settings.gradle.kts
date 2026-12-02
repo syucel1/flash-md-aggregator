@@ -9,6 +9,7 @@ include(
     "md-adapter-api",
     "md-adapter-fix-common",
     "md-adapter-sim",
+    "md-adapter-lseg",
     "md-normaliser",
     "md-engine",
     "md-replay",

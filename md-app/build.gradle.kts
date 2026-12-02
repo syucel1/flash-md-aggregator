@@ -9,6 +9,7 @@ dependencies {
     implementation(project(":md-engine"))
     implementation(project(":md-transport-chronicle"))
     implementation(project(":md-adapter-sim"))
+    implementation(project(":md-adapter-lseg"))
     implementation(libs.slf4j.api)
     runtimeOnly(libs.logback.classic)
 }
