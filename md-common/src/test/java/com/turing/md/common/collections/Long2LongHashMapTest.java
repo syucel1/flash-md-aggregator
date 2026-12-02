@@ -3,6 +3,7 @@ package com.turing.md.common.collections;
 import com.turing.md.testsupport.AllocationGate;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -59,5 +60,19 @@ class Long2LongHashMapTest {
                 m.remove(k);
             }
         });
+    }
+
+    @Test
+    void keysCopiesEveryLiveKey() {
+        Long2LongHashMap m = new Long2LongHashMap(4, -1);
+        for (long k = 1; k <= 20; k++) {
+            m.put(k * 7, k);
+        }
+        m.remove(14);
+        long[] out = new long[m.size()];
+        assertEquals(19, m.keys(out));
+        Arrays.sort(out);
+        assertEquals(7, out[0]);
+        assertEquals(21, out[1]);
     }
 }

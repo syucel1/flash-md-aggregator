@@ -49,6 +49,19 @@ class AggBookMirrorTest {
     }
 
     @Test
+    void newInstrumentAnnouncedByAnUpdateIsShownStraightAway() {
+        AggBookMirror m = new AggBookMirror();
+        // from the stream's start: the engine's first message for a book is an update
+        AggBookMirror.Book b = m.apply(msg(new AggBookUpdate(), 1, new long[][] {{120, 2}}, new long[][] {}));
+        assertTrue(b.isSynced());
+        assertEquals(2, m.apply(msg(new AggBookUpdate(), 2, new long[][] {{121, 1}}, new long[][] {})).version());
+
+        // joined mid-stream: same update is only part of a book
+        AggBookMirror late = new AggBookMirror();
+        assertFalse(late.apply(msg(new AggBookUpdate(), 9, new long[][] {{120, 2}}, new long[][] {})).isSynced());
+    }
+
+    @Test
     void gapStopsUpdatesUntilTheNextSnapshot() {
         AggBookMirror m = new AggBookMirror();
         m.apply(msg(new AggBookSnapshot(), 1, new long[][] {{120, 2}}, new long[][] {{130, 1}}));

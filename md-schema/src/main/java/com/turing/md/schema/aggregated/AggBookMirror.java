@@ -154,18 +154,29 @@ public final class AggBookMirror {
     private final Map<Integer, Long> lastSeqByShard = new HashMap<>();
     private long gaps;
     private long ignoredWhileOutOfSync;
+    private boolean inSync;
 
     /** Applies one message. Returns the book it touched, or null if it was ignored (out of sync). */
     public Book apply(AggBook msg) {
+        boolean snapshot = msg instanceof AggBookSnapshot;
         Long last = lastSeqByShard.put(msg.shardId(), msg.shardSeq());
-        if (last != null && msg.shardSeq() != last + 1) {
+        if (last == null) {
+            // joined at the stream's start or at a snapshot cycle: later new books are complete
+            inSync = snapshot || msg.shardSeq() == 1;
+        } else if (msg.shardSeq() != last + 1) {
             gaps++;
+            inSync = false;
             for (Book b : books.values()) {
                 b.synced = false;
             }
         }
-        Book b = books.computeIfAbsent(msg.instrument(), Book::new);
-        boolean snapshot = msg instanceof AggBookSnapshot;
+        Book b = books.get(msg.instrument());
+        if (b == null) {
+            b = new Book(msg.instrument());
+            // the engine announces a new instrument with an update; complete if we've been in sync
+            b.synced = inSync;
+            books.put(msg.instrument(), b);
+        }
         if (!snapshot && !b.synced && last != null) {
             ignoredWhileOutOfSync++;
             return null;
@@ -174,8 +185,8 @@ public final class AggBookMirror {
             b.bids.clear();
             b.asks.clear();
             b.synced = true;
-        } else if (last == null) {
-            // first message we ever see is an update: accept it but we know we only have part of the book
+        } else if (last == null && !inSync) {
+            // first message we ever see is a mid-stream update: accept it but we only have part of the book
             b.synced = false;
         }
         applySide(msg.bids(), b.bids);

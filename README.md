@@ -33,6 +33,7 @@ Chronicle Queue needs a few `--add-opens/--add-exports` flags on Java 17+. They 
 | `md-engine` | aggregation engine |
 | `md-replay` | replay tooling, golden tests |
 | `md-gateway` | browser gateway: WebSocket + static UI, JWT entitlements, conflation |
+| `md-client` | library for algos / quant models: local book mirror, views, implied forward curves, resync, conflation |
 | `md-app` | process entry points: `normaliser`, `engine`, `adapter`, `gateway`, `devstack` |
 | `ui/` | trader view (TypeScript, no framework), served by md-gateway |
 | `md-test-support` | shared test helpers (allocation gate etc.) |

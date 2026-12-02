@@ -1,11 +1,10 @@
 package com.turing.md.engine.view;
 
 import com.turing.md.common.CcyPair;
+import com.turing.md.common.collections.Long2ObjectHashMap;
 import com.turing.md.schema.aggregated.AggViews;
 
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Size bands per pair for the price-for-size views (doc 03 §4, OQ-11). A pair without bands gets
@@ -16,7 +15,8 @@ public final class SizeBands {
 
     private static final long[] NONE = new long[0];
 
-    private final Map<Integer, long[]> byPair = new HashMap<>();
+    // primitive keys: forPair runs for every flushed book, a boxed Integer there is garbage per event
+    private final Long2ObjectHashMap<long[]> byPair = new Long2ObjectHashMap<>(16);
     private long[] fallback = NONE;
     private boolean allocations;
 
@@ -43,6 +43,9 @@ public final class SizeBands {
     }
 
     public long[] forPair(int ccyPair) {
+        if (byPair.isEmpty()) {
+            return fallback;
+        }
         long[] b = byPair.get(ccyPair);
         return b != null ? b : fallback;
     }
@@ -67,7 +70,7 @@ public final class SizeBands {
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder("SizeBands{");
-        byPair.forEach((p, b) -> sb.append(CcyPair.toString(p)).append('=').append(Arrays.toString(b)).append(' '));
+        byPair.forEach((p, b) -> sb.append(CcyPair.toString((int) p)).append('=').append(Arrays.toString(b)).append(' '));
         return sb.append("default=").append(Arrays.toString(fallback)).append('}').toString();
     }
 }
