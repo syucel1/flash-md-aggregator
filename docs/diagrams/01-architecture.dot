@@ -1,0 +1,66 @@
+digraph G {
+  graph [rankdir=TB, splines=spline, nodesep=0.5, ranksep=0.85, fontname="DejaVu Sans", bgcolor="white", pad=0.3, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, penwidth=1.6, margin="0.2,0.08"];
+  edge  [fontname="DejaVu Sans", fontsize=9.5, color="#334155", arrowsize=0.7];
+
+  legend [shape=plaintext, style="", label=<<font color="#64748b" point-size="9.5">orange = Chronicle Queue streams (md.*, raw.*), on the same host<br/>grey = FIX over TCP · blue = WebSocket (JSON) · green = TCP replication<br/>prices flow from the venues (top) to the consumers (bottom)</font>>];
+
+  subgraph cluster_venues { label=<<b>Liquidity venues</b> (external)>; fontsize=12; style="rounded"; color="#94a3b8"; fontcolor="#475569"; margin=14;
+    LSEG [fillcolor="#f1f5f9", color="#475569", label=<<b>LSEG Matching</b><br/><font point-size="9">central order book (CLOB)<br/>FIX market data · MBP / MBO</font>>];
+    T360 [fillcolor="#f1f5f9", color="#475569", label=<<b>360T</b><br/><font point-size="9">multi-bank streams<br/>FIX · full amount ladders · RFS forwards</font>>];
+    SIM  [fillcolor="#f1f5f9", color="#475569", label=<<b>Venue simulator</b><br/><font point-size="9">dev / test venue<br/>spot + forward streams</font>>];
+  }
+
+  subgraph cluster_adapters { label=<<b>Adapter tier</b> (one process per venue)>; fontsize=12; style="rounded"; color="#94a3b8"; fontcolor="#475569"; margin=14;
+    A_LSEG [fillcolor="#eef2ff", color="#6366f1", label=<<b>LSEG adapter</b><br/><font point-size="9">session · subscriptions · gap recovery<br/>silence watchdog</font>>];
+    A_360  [fillcolor="#eef2ff", color="#6366f1", label=<<b>360T adapter</b><br/><font point-size="9">per LP ladders · LP directory<br/>RFS stream lifecycle</font>>];
+    A_SIM  [fillcolor="#eef2ff", color="#6366f1", label=<<b>Simulator adapter</b><br/><font point-size="9">same SPI as real venues</font>>];
+  }
+
+  subgraph cluster_core { label=<<b>Core tier — latency critical</b> (single writer, no allocation on the hot path)>; fontsize=12; style="rounded,filled"; fillcolor="#fff7ed"; color="#ea580c"; fontcolor="#c2410c"; margin=14;
+    NORM [fillcolor="#ffedd5", color="#ea580c", penwidth=2.2, label=<<b>Normaliser</b><br/><font point-size="9">venue formats → one canonical event<br/>instruments · value dates · forward points → outrights<br/>staleness · trade date roll</font>>];
+    ENG  [fillcolor="#fed7aa", color="#ea580c", penwidth=2.6, label=<<b>Aggregation engine</b> (shards by pair)<br/><font point-size="9">consolidated book per instrument · who contributes at each level<br/>filter profiles · ranking · halts · price-for-size views</font>>];
+    CQ   [shape=cylinder, fillcolor="#ffedd5", color="#ea580c", label=<<b>Chronicle Queue</b><br/><font point-size="9">every stream on disk<br/>replay · audit · snapshots</font>>];
+  }
+
+  subgraph cluster_dist { label=<<b>Distribution tier</b>>; fontsize=12; style="rounded"; color="#94a3b8"; fontcolor="#475569"; margin=14;
+    GW   [fillcolor="#fef3c7", color="#d97706", penwidth=2.2, label=<<b>md-gateway</b><br/><font point-size="9">WebSocket + static UI · JWT entitlements<br/>conflation · forwards grid · views</font>>];
+    CLI  [fillcolor="#eef2ff", color="#6366f1", label=<<b>md-client</b> (library)<br/><font point-size="9">local book mirror · resync<br/>tenor selectors · implied forward curves</font>>];
+    REPL [fillcolor="#eef2ff", color="#6366f1", label=<<b>md-replication</b><br/><font point-size="9">source → sink over TCP<br/>resume · snapshot marks</font>>];
+  }
+
+  subgraph cluster_consumers { label=<<b>Consumers</b>>; fontsize=12; style="rounded"; color="#94a3b8"; fontcolor="#475569"; margin=14;
+    UI   [fillcolor="#ecfeff", color="#0891b2", label=<<b>Trader view</b> (browser)<br/><font point-size="9">depth ladders · source drill-down<br/>size bands · forwards grid</font>>];
+    ALGO [fillcolor="#ecfeff", color="#0891b2", label=<<b>Algos &amp; quant models</b><br/><font point-size="9">pricing · hedging · analytics<br/>(embed md-client)</font>>];
+    DR   [fillcolor="#ecfeff", color="#0891b2", label=<<b>Remote / DR hosts</b><br/><font point-size="9">same streams, same bytes<br/>md-client works unchanged</font>>];
+  }
+
+  {rank=same; LSEG; T360; SIM}
+  {rank=same; A_LSEG; A_360; A_SIM}
+  {rank=same; ENG; CQ}
+  {rank=same; GW; CLI; REPL}
+  {rank=same; UI; ALGO; DR}
+  LSEG -> T360 -> SIM [style=invis];
+  ALGO -> legend [style=invis, minlen=1];
+  A_LSEG -> A_360 -> A_SIM [style=invis];
+  GW -> CLI -> REPL [style=invis];
+  UI -> ALGO -> DR [style=invis];
+
+  LSEG -> A_LSEG [color="#64748b", penwidth=1.6, label=" FIX"];
+  T360 -> A_360 [color="#64748b", penwidth=1.6, label=" FIX (MD + RFS)"];
+  SIM  -> A_SIM [color="#64748b", penwidth=1.6, label=" FIX"];
+
+  A_LSEG -> NORM [color="#d97706", penwidth=1.8, label="raw.lseg"];
+  A_360  -> NORM [color="#d97706", penwidth=1.8, label="raw.360t"];
+  A_SIM  -> NORM [color="#d97706", penwidth=1.8, label="raw.sim"];
+  NORM -> ENG [color="#d97706", penwidth=2.2, label="  md.normalised"];
+  CQ -> ENG [color="#d97706", style=dashed, arrowhead=none, label="journals\nevery stream"];
+
+  ENG -> GW   [color="#d97706", penwidth=2.2, label="md.aggregated.sN"];
+  ENG -> CLI  [color="#d97706", penwidth=2.2, label="md.aggregated.sN"];
+  ENG -> REPL [color="#d97706", penwidth=2.2, label="any md.* stream"];
+
+  GW -> UI    [color="#0369a1", penwidth=2, dir=both, label="  wss (JSON)"];
+  CLI -> ALGO [color="#334155", penwidth=1.6, label="  in process"];
+  REPL -> DR  [color="#16a34a", penwidth=2, label="  TCP"];
+}
