@@ -17,6 +17,7 @@ import com.turing.md.schema.Header;
 import com.turing.md.schema.aggregated.AggBook;
 import com.turing.md.schema.aggregated.AggBookSnapshot;
 import com.turing.md.schema.aggregated.AggBookUpdate;
+import com.turing.md.schema.control.TradeDateRoll;
 import com.turing.md.schema.normalised.BookDelta;
 import com.turing.md.schema.normalised.BookSnapshot;
 import com.turing.md.schema.normalised.Heartbeat;
@@ -114,6 +115,13 @@ final class EngineFixture {
         header(s.header(), source, InstrumentKey.NONE, true);
         s.state(state).reason("test");
         shard.onMessage(s);
+    }
+
+    void roll(int previousTradeDate, int tradeDate) {
+        time += MS;
+        TradeDateRoll r = new TradeDateRoll();
+        r.set(previousTradeDate, tradeDate, time);
+        shard.onMessage(r);
     }
 
     void heartbeatAfter(long millis) {

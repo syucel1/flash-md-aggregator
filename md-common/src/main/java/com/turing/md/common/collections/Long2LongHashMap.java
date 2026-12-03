@@ -132,6 +132,17 @@ public final class Long2LongHashMap {
         }
     }
 
+    /** Copies the keys into {@code out} (at least {@link #size()} long), returns how many. Order is unspecified. */
+    public int keys(long[] out) {
+        int n = 0;
+        for (long k : keys) {
+            if (k != Hashing.EMPTY_KEY) {
+                out[n++] = k;
+            }
+        }
+        return n;
+    }
+
     public void clear() {
         Arrays.fill(keys, Hashing.EMPTY_KEY);
         size = 0;

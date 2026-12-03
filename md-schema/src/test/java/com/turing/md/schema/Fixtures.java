@@ -8,10 +8,12 @@ import com.turing.md.common.InstrumentKey;
 import com.turing.md.common.InstrumentState;
 import com.turing.md.common.LiquidityAttrs;
 import com.turing.md.common.LiquidityType;
+import com.turing.md.common.Prices;
 import com.turing.md.common.Side;
 import com.turing.md.common.SourceIds;
 import com.turing.md.common.SourceState;
 import com.turing.md.schema.aggregated.AggBook;
+import com.turing.md.schema.aggregated.AggViews;
 import com.turing.md.schema.control.TradeDateRoll;
 import com.turing.md.schema.normalised.BookDelta;
 import com.turing.md.schema.normalised.BookSnapshot;
@@ -47,6 +49,7 @@ final class Fixtures {
             q.quoteId(123456789L).expiryNs(1_796_216_001_000_000_000L);
             q.bids().add(1_000_000, 1_053_110).add(5_000_000, 1_053_100);
             q.asks().add(1_000_000, 1_053_150).add(5_000_000, 1_053_160).add(10_000_000, 1_053_180);
+            q.tenorCode("1M").spotRef(1_051_900).points(1_210, 1_250);
         } else if (m instanceof QuoteCancel c) {
             c.quoteId(55).reason(QuoteCancel.REASON_EXPIRED);
         } else if (m instanceof SourceStatus s) {
@@ -58,10 +61,20 @@ final class Fixtures {
         } else if (m instanceof RawMdEvent r) {
             r.venueId(3).adapterSeq(9).venueSeq(140).tsVenue(1).tsRecv(2).flags(1).kind(RawMdEvent.Kind.INCREMENTAL)
                     .symbol("EUR/USD").tenor("SP").lpName("BankA").quoteRef("Q-1-abc").settlDate(20261204).statusCode(0)
-                    .expiryNs(1_796_216_001_000_000_000L);
+                    .expiryNs(1_796_216_001_000_000_000L).priceKind(RawMdEvent.PRICE_POINTS).spotRef(105190, -5);
             r.addEntry(0, 0, 1_05312, 105312, -5, 2, 6, 0).addEntry(2, 1, 7_001, 105313, -5, 15, 5, 1);
         } else if (m instanceof RawSessionEvent r) {
             r.venueId(3).adapterSeq(10).tsRecv(5).type(RawSessionEvent.Type.GAP_DETECTED).lpName("").text("expected 104 got 105");
+        } else if (m instanceof AggViews v) {
+            v.header(1, 77, 5000, EURUSD_SPOT, 88, AggViews.FLAG_SNAPSHOT);
+            int b = v.addBand(1_000_000);
+            v.sweep(b, 0, 1_053_120, 1_053_120, 1_000_000).sweep(b, 1, 1_053_131, 1_053_140, 1_000_000);
+            v.fa(b, 1, 1_053_150, SourceIds.of(2, 7), 1_053_160, SourceIds.of(3, 1));
+            v.combined(b, 1, 1_053_130, 1_053_130, 1_000_000);
+            int b2 = v.addBand(50_000_000);
+            v.sweep(b2, 1, Prices.NULL, 1_053_190, 21_000_000);
+            v.addAllocation(b, 1, SourceIds.of(1, 0), 1_000_000, 1_053_130);
+            v.addAllocation(b2, 1, SourceIds.of(2, 7), 10_000_000, 1_053_180);
         } else if (m instanceof AggBook a) {
             a.shardId(1).shardSeq(5000).instrument(EURUSD_SPOT).tsAgg(77).trigger(SourceIds.of(1, 0), 10, 20)
                     .bestPrices(1_053_120, 1_053_130).flags(AggBook.FLAG_STATE_CHANGE);

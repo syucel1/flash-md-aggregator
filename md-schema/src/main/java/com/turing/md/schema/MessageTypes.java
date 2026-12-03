@@ -27,6 +27,7 @@ public final class MessageTypes {
 
     public static final int AGG_BOOK_UPDATE = 40;
     public static final int AGG_BOOK_SNAPSHOT = 41;
+    public static final int AGG_VIEWS = 42;
 
     public static final int TRADE_DATE_ROLL = 60;
 
@@ -61,6 +62,8 @@ public final class MessageTypes {
                 return "AggBookUpdate";
             case AGG_BOOK_SNAPSHOT:
                 return "AggBookSnapshot";
+            case AGG_VIEWS:
+                return "AggViews";
             case TRADE_DATE_ROLL:
                 return "TradeDateRoll";
             default:

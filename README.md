@@ -33,6 +33,8 @@ Chronicle Queue needs a few `--add-opens/--add-exports` flags on Java 17+. They 
 | `md-engine` | aggregation engine |
 | `md-replay` | replay tooling, golden tests |
 | `md-gateway` | browser gateway: WebSocket + static UI, JWT entitlements, conflation |
+| `md-client` | library for algos / quant models: local book mirror, views, implied forward curves, resync, conflation |
+| `md-replication` | cross-host replication of md.* streams over TCP (resume, snapshot marks), until OQ-3 is decided |
 | `md-app` | process entry points: `normaliser`, `engine`, `adapter`, `gateway`, `devstack` |
 | `ui/` | trader view (TypeScript, no framework), served by md-gateway |
 | `md-test-support` | shared test helpers (allocation gate etc.) |
@@ -56,6 +58,7 @@ md-app normaliser --config config/md-aggregator.yaml
 md-app engine     --config config/md-aggregator.yaml --shard 0
 md-app adapter    --config config/md-aggregator.yaml --venue LSEG
 md-app gateway    --config config/md-aggregator.yaml
+md-app replicate  --config config/md-aggregator.yaml --role source   # primary; --role sink on the replica
 ```
 
 Venue connections, credentials (`passwordRef: env:...`, never the secret itself) and dialect
@@ -79,6 +82,11 @@ node scripts/smoke.mjs ws://localhost:8080/ws EURUSD    # headless check against
 During UI work point the gateway at the build output instead of the jar (`gateway.staticDir: ui/dist`)
 and just reload the page after `npm run build`. Auth: with `gateway.auth: jwt` open the view as
 `http://host:8080/#token=<jwt>`; the token is kept for the browser session only.
+
+The "add" box takes a pair (`AUDUSD`), a pair and tenor for an outright ladder (`EURUSD 3M`) or
+`EURUSD fwd` for the forwards grid: outright prices and points per tenor of `gateway.forwardTenors`,
+with interpolated (greyed) rows for dates nobody streams. Each ladder can show size bands from the
+engine's views (`engine.views.bands`) as best mix, sweep or full amount.
 
 The golden replay pins the engine's output for a fixed input with a SHA-256
 (`md-replay/src/test/resources/golden`). If you change engine behaviour on purpose, regenerate it

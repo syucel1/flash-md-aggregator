@@ -1,14 +1,18 @@
 package com.turing.md.engine;
 
 import com.turing.md.common.CcyPair;
+import com.turing.md.common.Quantities;
 import com.turing.md.common.config.ConfigException;
 import com.turing.md.common.config.ConfigNode;
 import com.turing.md.engine.ranking.CriteriaRanking;
 import com.turing.md.engine.ranking.DefaultRanking;
+import com.turing.md.engine.view.SizeBands;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -19,6 +23,12 @@ import java.util.Set;
  *   maxDepth: 20
  *   snapshotIntervalMs: 1000
  *   crossAlertMs: 500
+ *   outrightRoll: CLEAR         # or EXPIRED_ONLY, see OutrightRoll
+ *   views:                      # price-for-size views (doc 03 §4); no bands = no views
+ *     bands:
+ *       default: 1m, 5m, 10m
+ *       EURUSD: 1m, 2m, 5m, 10m, 25m, 50m
+ *     allocations: false        # also publish the combined view's allocation (OQ-12)
  *   ranking: firm, priority, fresh, size
  *   duplicates:
  *     default: MAX
@@ -80,16 +90,64 @@ public final class EngineConfigLoader {
         throw new ConfigException("engine.shards: no shard with id " + shardId);
     }
 
+    static SizeBands sizeBands(ConfigNode views) {
+        SizeBands b = new SizeBands().allocations(views.get("allocations").asBoolean(false));
+        ConfigNode bands = views.get("bands");
+        for (String k : bands.keys()) {
+            ConfigNode at = bands.get(k);
+            long[] sizes;
+            try {
+                sizes = parseSizes(at.asString());
+            } catch (IllegalArgumentException ex) {
+                throw new ConfigException(at.path() + ": " + ex.getMessage(), ex);
+            }
+            if ("default".equals(k)) {
+                b.fallback(sizes);
+            } else {
+                int pair;
+                try {
+                    pair = CcyPair.parse(k);
+                } catch (IllegalArgumentException ex) {
+                    throw new ConfigException(at.path() + ": not a pair", ex);
+                }
+                b.pair(pair, sizes);
+            }
+        }
+        return b;
+    }
+
+    private static long[] parseSizes(String spec) {
+        String[] parts = spec.split("[,\\s]+");
+        long[] out = new long[parts.length];
+        int n = 0;
+        for (String p : parts) {
+            if (!p.isBlank()) {
+                out[n++] = Quantities.parse(p);
+            }
+        }
+        if (n == 0) {
+            throw new IllegalArgumentException("no sizes");
+        }
+        return Arrays.copyOf(out, n);
+    }
+
     private static EngineConfig common(ConfigNode e, EngineConfig c) {
         c.maxDepth(e.get("maxDepth").asInt(20))
                 .snapshotIntervalMillis(e.get("snapshotIntervalMs").asLong(1_000))
                 .crossAlertMillis(e.get("crossAlertMs").asLong(500));
+        String roll = e.get("outrightRoll").asString("CLEAR");
+        try {
+            c.outrightRoll(OutrightRoll.valueOf(roll.trim().toUpperCase(Locale.ROOT)));
+        } catch (IllegalArgumentException ex) {
+            throw new ConfigException(e.get("outrightRoll").path() + ": expected CLEAR or EXPIRED_ONLY, got " + roll, ex);
+        }
         String ranking = e.get("ranking").asString("");
         try {
             c.ranking(ranking.isBlank() ? new DefaultRanking() : CriteriaRanking.parse(ranking));
         } catch (IllegalArgumentException ex) {
             throw new ConfigException(e.get("ranking").path() + ": " + ex.getMessage(), ex);
         }
+        c.sizeBands(sizeBands(e.get("views")));
         ConfigNode d = e.get("duplicates");
         c.defaultDuplicatePolicy(d.get("default").asEnum(DuplicatePolicy.class, DuplicatePolicy.MAX));
         for (ConfigNode lp : d.get("lps").list()) {

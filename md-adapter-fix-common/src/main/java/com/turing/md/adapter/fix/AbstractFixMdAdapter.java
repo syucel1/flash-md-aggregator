@@ -7,6 +7,7 @@ import com.turing.md.adapter.SubscriptionSet;
 import com.turing.md.adapter.VenueAdapter;
 import com.turing.md.adapter.VenueConfig;
 import com.turing.md.common.SourceState;
+import com.turing.md.common.calendar.TenorCodes;
 import com.turing.md.schema.raw.RawSessionEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,7 +49,8 @@ public abstract class AbstractFixMdAdapter implements VenueAdapter, Application 
     private SocketInitiator initiator;
     private volatile SessionID sessionId;
     private volatile SubscriptionSet subscribed = SubscriptionSet.empty();
-    private final Map<String, String> reqIdBySymbol = new HashMap<>();
+    /** "symbol|tenor" -&gt; MDReqID of the running market data stream */
+    private final Map<String, String> reqIdByStream = new HashMap<>();
     private final AtomicLong reqIds = new AtomicLong();
     private final AtomicLong messages = new AtomicLong();
     private volatile long lastMessageNanos;
@@ -106,30 +108,64 @@ public abstract class AbstractFixMdAdapter implements VenueAdapter, Application 
 
     private void subscribe(Subscription s) {
         if (!s.isSpot()) {
-            // forwards arrive with TRNGMD-103 (request-for-stream)
-            LOG.warn("{}: forward subscription {} not supported yet", config.name(), s);
+            subscribeForward(s);
             return;
         }
         String symbol = ctx.symbols().venueSymbol(s.ccyPair());
         String reqId = config.name() + "-" + reqIds.incrementAndGet();
-        reqIdBySymbol.put(symbol, reqId);
+        reqIdByStream.put(streamKey(symbol, s), reqId);
         Message req = MarketDataRequests.subscribe(reqId, symbol, config.intProperty("marketDepth", 0));
         customiseRequest(req, s);
         send(req);
     }
 
     private void unsubscribe(Subscription s) {
+        if (!s.isSpot()) {
+            unsubscribeForward(s);
+            return;
+        }
         String symbol = ctx.symbols().venueSymbol(s.ccyPair());
-        String reqId = reqIdBySymbol.remove(symbol);
+        String reqId = reqIdByStream.remove(streamKey(symbol, s));
         if (reqId != null) {
             send(MarketDataRequests.unsubscribe(reqId, symbol));
         }
     }
 
+    private static String streamKey(String symbol, Subscription s) {
+        return symbol + "|" + s.tenor();
+    }
+
+    /**
+     * Forward for one tenor. Default: a market data stream with SettlType (venues that stream
+     * forward books like spot ones). Request-for-stream venues override this.
+     */
+    protected void subscribeForward(Subscription s) {
+        String symbol = ctx.symbols().venueSymbol(s.ccyPair());
+        String reqId = config.name() + "-" + reqIds.incrementAndGet();
+        reqIdByStream.put(streamKey(symbol, s), reqId);
+        Message req = MarketDataRequests.subscribeForward(reqId, symbol, TenorCodes.toFixSettlType(s.tenorValue()),
+                config.intProperty("marketDepth", 0));
+        customiseRequest(req, s);
+        send(req);
+    }
+
+    protected void unsubscribeForward(Subscription s) {
+        String symbol = ctx.symbols().venueSymbol(s.ccyPair());
+        String reqId = reqIdByStream.remove(streamKey(symbol, s));
+        if (reqId != null) {
+            send(MarketDataRequests.unsubscribeForward(reqId, symbol, TenorCodes.toFixSettlType(s.tenorValue())));
+        }
+    }
+
+    /** What is currently wanted (for dialects that manage forward streams themselves). */
+    protected SubscriptionSet subscribed() {
+        return subscribed;
+    }
+
     /** Re-request after a gap: unsubscribe + subscribe gives a fresh 35=W on every venue we know of. */
     protected synchronized void requestSnapshot(String symbol) {
         LOG.warn("{}: re-requesting snapshot for {}", config.name(), symbol);
-        for (Subscription s : subscribed.all()) {
+        for (Subscription s : subscribed.spot()) {
             if (ctx.symbols().venueSymbol(s.ccyPair()).equals(symbol)) {
                 unsubscribe(s);
                 subscribe(s);
@@ -205,7 +241,7 @@ public abstract class AbstractFixMdAdapter implements VenueAdapter, Application 
         sessionId = null;
         state = SourceState.DOWN;
         detail = "logged out";
-        reqIdBySymbol.clear();
+        reqIdByStream.clear();
         if (decoder != null) {
             decoder.onSessionLost();
         }

@@ -4,6 +4,7 @@ import com.turing.md.common.time.EpochClock;
 import com.turing.md.gateway.session.SourceNames;
 import com.turing.md.gateway.ws.NioServer;
 import com.turing.md.schema.aggregated.AggBook;
+import com.turing.md.schema.aggregated.AggViews;
 import com.turing.md.transport.MdSubscription;
 import com.turing.md.transport.MdTransport;
 import com.turing.md.transport.StartPosition;
@@ -41,6 +42,8 @@ public final class Gateway implements AutoCloseable {
             subs.add(transport.subscribe(s, (m, pos) -> {
                 if (m instanceof AggBook b) {
                     core.onAggregated(b);
+                } else if (m instanceof AggViews v) {
+                    core.onViews(v);
                 }
             }, StartPosition.atLatestSnapshot()));
         }

@@ -16,6 +16,10 @@ public final class NormaliserStats {
     long ignoredKinds;
     long ladders;
     long tradeDateRolls;
+    long forwardLadders;
+    long pointsConverted;
+    long pointsWithoutSpot;
+    long indicativeForwards;
 
     public long rawEvents() {
         return rawEvents;
@@ -63,6 +67,25 @@ public final class NormaliserStats {
 
     public long ladders() {
         return ladders;
+    }
+
+    public long forwardLadders() {
+        return forwardLadders;
+    }
+
+    /** Points-only ladders turned into outrights with the venue's own spot. */
+    public long pointsConverted() {
+        return pointsConverted;
+    }
+
+    /** Points-only ladders dropped: the venue never showed us a spot for the pair. */
+    public long pointsWithoutSpot() {
+        return pointsWithoutSpot;
+    }
+
+    /** Forward ladders flagged indicative (built from an old venue spot). */
+    public long indicativeForwards() {
+        return indicativeForwards;
     }
 
     public long tradeDateRolls() {

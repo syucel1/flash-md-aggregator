@@ -6,6 +6,8 @@ import com.turing.md.adapter.Subscription;
 import com.turing.md.adapter.SubscriptionSet;
 import com.turing.md.adapter.SymbolMapper;
 import com.turing.md.adapter.VenueConfig;
+import com.turing.md.common.calendar.Tenor;
+import com.turing.md.common.calendar.TenorSet;
 import com.turing.md.common.config.ConfigNode;
 import com.turing.md.common.config.SourcesConfig;
 import com.turing.md.common.time.EpochClock;
@@ -28,6 +30,7 @@ import com.turing.md.transport.chronicle.ChronicleTransport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +74,13 @@ final class DevStack {
         }
         if (subs.isEmpty()) {
             subs.add(Subscription.spot("EURUSD"));
+        }
+        // forwards from the sim: devstack.forwardTenors x the same pairs (empty = spot only)
+        TenorSet tenors = TenorSet.parse(config.root().get("devstack").get("forwardTenors").asString(""));
+        for (Subscription spot : new ArrayList<>(subs)) {
+            for (Tenor t : tenors.tenors()) {
+                subs.add(new Subscription(spot.ccyPair(), t.code()));
+            }
         }
         try (MdTransport transport = new ChronicleTransport(ChronicleConfig.daily(config.queues()));
              SimVenue venue = new SimVenue(venueSide, seed, 0);

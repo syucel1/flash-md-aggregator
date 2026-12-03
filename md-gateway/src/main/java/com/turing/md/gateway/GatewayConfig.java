@@ -2,6 +2,7 @@ package com.turing.md.gateway;
 
 import com.turing.md.common.CcyPair;
 import com.turing.md.common.PriceScale;
+import com.turing.md.common.calendar.TenorSet;
 import com.turing.md.common.config.ConfigException;
 import com.turing.md.common.config.ConfigNode;
 
@@ -31,12 +32,13 @@ import java.util.function.Function;
  *   heartbeatSeconds: 15
  *   idleSeconds: 45
  *   authTimeoutSeconds: 10
+ *   forwardTenors: SN,1W,2W,1M,2M,3M,6M,1Y   # rows of the forwards grid
  * </pre>
  */
 public record GatewayConfig(String bind, int port, Path staticDir, Set<String> allowedOrigins, byte[] jwtSecret,
                             long conflateNanos, long minConflateNanos, int maxDepth, long softQueueBytes,
                             long hardQueueBytes, long heartbeatNanos, long idleNanos, long authTimeoutNanos,
-                            Map<Integer, Integer> priceScales) {
+                            Map<Integer, Integer> priceScales, TenorSet forwardTenors) {
 
     private static final long MS = 1_000_000L;
     private static final long S = 1_000_000_000L;
@@ -53,6 +55,9 @@ public record GatewayConfig(String bind, int port, Path staticDir, Set<String> a
         }
         allowedOrigins = Set.copyOf(allowedOrigins);
         priceScales = Map.copyOf(priceScales);
+        if (forwardTenors == null) {
+            forwardTenors = TenorSet.DEFAULT;
+        }
     }
 
     public boolean authRequired() {
@@ -67,22 +72,27 @@ public record GatewayConfig(String bind, int port, Path staticDir, Set<String> a
     /** Defaults for tests and the dev stack: ephemeral port, no auth, classpath UI. */
     public static GatewayConfig dev(int port) {
         return new GatewayConfig("127.0.0.1", port, null, Set.of(), null, 100 * MS, 20 * MS, 20, 512 * 1024,
-                8 * 1024 * 1024, 15 * S, 45 * S, 10 * S, Map.of());
+                8 * 1024 * 1024, 15 * S, 45 * S, 10 * S, Map.of(), TenorSet.DEFAULT);
     }
 
     public GatewayConfig withSecret(byte[] secret) {
         return new GatewayConfig(bind, port, staticDir, allowedOrigins, secret, conflateNanos, minConflateNanos, maxDepth,
-                softQueueBytes, hardQueueBytes, heartbeatNanos, idleNanos, authTimeoutNanos, priceScales);
+                softQueueBytes, hardQueueBytes, heartbeatNanos, idleNanos, authTimeoutNanos, priceScales, forwardTenors);
     }
 
     public GatewayConfig withTimeouts(long heartbeatNanos, long idleNanos, long authTimeoutNanos) {
         return new GatewayConfig(bind, port, staticDir, allowedOrigins, jwtSecret, conflateNanos, minConflateNanos, maxDepth,
-                softQueueBytes, hardQueueBytes, heartbeatNanos, idleNanos, authTimeoutNanos, priceScales);
+                softQueueBytes, hardQueueBytes, heartbeatNanos, idleNanos, authTimeoutNanos, priceScales, forwardTenors);
     }
 
     public GatewayConfig withStaticDir(Path dir) {
         return new GatewayConfig(bind, port, dir, allowedOrigins, jwtSecret, conflateNanos, minConflateNanos, maxDepth,
-                softQueueBytes, hardQueueBytes, heartbeatNanos, idleNanos, authTimeoutNanos, priceScales);
+                softQueueBytes, hardQueueBytes, heartbeatNanos, idleNanos, authTimeoutNanos, priceScales, forwardTenors);
+    }
+
+    public GatewayConfig withForwardTenors(TenorSet tenors) {
+        return new GatewayConfig(bind, port, staticDir, allowedOrigins, jwtSecret, conflateNanos, minConflateNanos, maxDepth,
+                softQueueBytes, hardQueueBytes, heartbeatNanos, idleNanos, authTimeoutNanos, priceScales, tenors);
     }
 
     /**
@@ -128,7 +138,8 @@ public record GatewayConfig(String bind, int port, Path staticDir, Set<String> a
                     gw.get("heartbeatSeconds").asLong(15) * S,
                     gw.get("idleSeconds").asLong(45) * S,
                     gw.get("authTimeoutSeconds").asLong(10) * S,
-                    scales);
+                    scales,
+                    gw.get("forwardTenors").isMissing() ? TenorSet.DEFAULT : TenorSet.parse(gw.get("forwardTenors").asString(null)));
         } catch (IllegalArgumentException e) {
             throw new ConfigException(gw.path() + ": " + e.getMessage(), e);
         }

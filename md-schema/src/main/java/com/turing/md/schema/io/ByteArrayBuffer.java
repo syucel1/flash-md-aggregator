@@ -144,6 +144,13 @@ public final class ByteArrayBuffer implements BinaryOut, BinaryIn {
         return readPos;
     }
 
+    /** Appends raw bytes, e.g. an encoded message received from elsewhere, for decoding in place. */
+    public void writeBytes(byte[] src, int off, int len) {
+        ensure(len);
+        System.arraycopy(src, off, data, writePos, len);
+        writePos += len;
+    }
+
     public byte[] toByteArray() {
         return Arrays.copyOf(data, writePos);
     }

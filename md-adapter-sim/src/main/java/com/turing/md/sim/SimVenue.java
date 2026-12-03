@@ -1,6 +1,13 @@
 package com.turing.md.sim;
 
 import com.turing.md.adapter.VenueConfig;
+import com.turing.md.common.CcyPair;
+import com.turing.md.common.Dates;
+import com.turing.md.common.calendar.HolidayCalendars;
+import com.turing.md.common.calendar.Tenor;
+import com.turing.md.common.calendar.TenorCodes;
+import com.turing.md.common.calendar.TradeDateClock;
+import com.turing.md.common.calendar.ValueDateCalculator;
 import com.turing.md.adapter.fix.FixBookDecoder;
 import com.turing.md.adapter.fix.FixSettings;
 import org.slf4j.Logger;
@@ -25,6 +32,8 @@ import quickfix.field.MDUpdateAction;
 import quickfix.field.MsgType;
 import quickfix.field.NoRelatedSym;
 import quickfix.field.RptSeq;
+import quickfix.field.SettlDate;
+import quickfix.field.SettlType;
 import quickfix.field.SubscriptionRequestType;
 import quickfix.field.Symbol;
 import quickfix.fix44.MarketDataIncrementalRefresh;
@@ -44,11 +53,18 @@ import java.util.concurrent.TimeUnit;
  * <p>Behaves like a typical CLOB venue: 35=V subscribes (snapshot + incrementals), the first
  * response is a 35=W, then 35=X incrementals with a per-symbol RptSeq. For testing the adapter's
  * recovery path it can skip a RptSeq every {@code gapEvery} updates.
+ *
+ * <p>Forwards: a 35=V with SettlType (63) on the symbol is a forward stream. Those get a full
+ * refresh 35=W every {@link #FORWARD_EVERY_TICKS} ticks: the spot book shifted by
+ * {@link SimForwardCurve} points, SettlType echoed and SettlDate (64) set to the value date the
+ * venue computes (so the normaliser's date check has something to check).
  */
 public final class SimVenue implements Application, AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(SimVenue.class);
     private static final long[] SIZES = {1_000_000, 2_000_000, 3_000_000, 5_000_000, 10_000_000};
+    static final int FORWARD_EVERY_TICKS = 50;
+    private static final int FORWARD_DEPTH = 5;
 
     private final VenueConfig config;
     private final Map<String, SimInstrument> instruments = new ConcurrentHashMap<>();
@@ -83,6 +99,16 @@ public final class SimVenue implements Application, AutoCloseable {
     private record Stream(Quote quote, SessionID session, String reqId) {
     }
 
+    /** One client forward subscription: symbol + tenor, refreshed in full. */
+    private record ForwardStream(Quote quote, SessionID session, String reqId, String settlType, Tenor tenor) {
+    }
+
+    private final Map<String, ForwardStream> forwardStreams = new ConcurrentHashMap<>();
+    private final SimForwardCurve curve = SimForwardCurve.defaults();
+    private final ValueDateCalculator valueDates = new ValueDateCalculator(HolidayCalendars.bundled());
+    private final TradeDateClock tradeDateClock = new TradeDateClock();
+    private long ticks;
+
     public SimVenue(VenueConfig config, long seed, int gapEvery) {
         this.config = config;
         this.seed = seed;
@@ -107,6 +133,13 @@ public final class SimVenue implements Application, AutoCloseable {
 
     private void tick() {
         try {
+            if (++ticks % FORWARD_EVERY_TICKS == 0) {
+                for (ForwardStream f : forwardStreams.values()) {
+                    synchronized (f.quote()) {
+                        publishForward(f);
+                    }
+                }
+            }
             for (Quote q : quotes.values()) {
                 synchronized (q) {
                     MarketDataIncrementalRefresh inc = null;
@@ -165,6 +198,28 @@ public final class SimVenue implements Application, AutoCloseable {
         send(snap, s.session());
     }
 
+    private void publishForward(ForwardStream f) {
+        Quote q = f.quote();
+        int pair = CcyPair.parse(q.instrument.symbol());
+        int tradeDate = tradeDateClock.tradeDate(System.currentTimeMillis() * 1_000_000L);
+        int spot = valueDates.spotDate(pair, tradeDate);
+        int valueDate = valueDates.valueDate(pair, tradeDate, f.tenor());
+        SimForwardCurve.Points pts = curve.points(q.instrument.symbol(),
+                (int) (Dates.toEpochDay(valueDate) - Dates.toEpochDay(spot)));
+        MarketDataSnapshotFullRefresh snap = new MarketDataSnapshotFullRefresh();
+        snap.set(new MDReqID(f.reqId()));
+        snap.set(new Symbol(q.instrument.symbol()));
+        snap.setString(SettlType.FIELD, f.settlType());
+        snap.setString(SettlDate.FIELD, Integer.toString(valueDate));
+        MarketDataSnapshotFullRefresh.NoMDEntries g = new MarketDataSnapshotFullRefresh.NoMDEntries();
+        SyntheticBook b = q.book;
+        for (int i = 0; i < Math.min(FORWARD_DEPTH, b.depth()); i++) {
+            addLevel(snap, g, FixBookDecoder.ENTRY_BID, q.instrument.price(b.bidPrice(i) + pts.bidTicks()), b.bidSize(i));
+            addLevel(snap, g, FixBookDecoder.ENTRY_OFFER, q.instrument.price(b.askPrice(i) + pts.askTicks()), b.askSize(i));
+        }
+        send(snap, f.session());
+    }
+
     private static void addLevel(MarketDataSnapshotFullRefresh snap, MarketDataSnapshotFullRefresh.NoMDEntries g, char type,
                                  BigDecimal px, long size) {
         g.clear();
@@ -180,6 +235,7 @@ public final class SimVenue implements Application, AutoCloseable {
         } catch (SessionNotFound e) {
             LOG.debug("session {} gone, dropping stream", id);
             streams.values().removeIf(s -> s.session().equals(id));
+            forwardStreams.values().removeIf(s -> s.session().equals(id));
         }
     }
 
@@ -191,6 +247,11 @@ public final class SimVenue implements Application, AutoCloseable {
         for (int i = 1; i <= n; i++) {
             msg.getGroup(i, g);
             String symbol = g.getString(Symbol.FIELD);
+            String settlType = g.isSetField(SettlType.FIELD) ? g.getString(SettlType.FIELD) : "0";
+            if (!"0".equals(settlType)) {
+                onForwardRequest(id, reqId, type, symbol, settlType);
+                continue;
+            }
             String key = id + "|" + symbol;
             if (type == '2') {
                 streams.remove(key);
@@ -212,6 +273,33 @@ public final class SimVenue implements Application, AutoCloseable {
         }
     }
 
+    private void onForwardRequest(SessionID id, String reqId, char type, String symbol, String settlType) {
+        String key = id + "|" + symbol + "|" + settlType;
+        if (type == '2') {
+            forwardStreams.remove(key);
+            return;
+        }
+        SimInstrument inst = instruments.get(symbol);
+        Tenor tenor;
+        try {
+            tenor = TenorCodes.parse(settlType);
+        } catch (IllegalArgumentException e) {
+            LOG.warn("bad SettlType {} for {}", settlType, symbol);
+            return;
+        }
+        if (inst == null || !curve.knows(symbol) || tenor.unit() == Tenor.Unit.BROKEN) {
+            LOG.warn("no forward stream for {} {}", symbol, settlType);
+            return;
+        }
+        Quote q = quotes.computeIfAbsent(symbol, sym -> new Quote(inst,
+                new SyntheticBook(seed ^ sym.hashCode(), inst.startMidTicks(), inst.depth(), inst.spreadTicks(), SIZES)));
+        ForwardStream f = new ForwardStream(q, id, reqId, settlType, tenor);
+        synchronized (q) {
+            forwardStreams.put(key, f);
+            publishForward(f);
+        }
+    }
+
     // ------------------------------------------------------------------ quickfix.Application
 
     @Override
@@ -228,6 +316,7 @@ public final class SimVenue implements Application, AutoCloseable {
     public void onLogout(SessionID id) {
         LOG.info("client logged out {}", id);
         streams.values().removeIf(s -> s.session().equals(id));
+        forwardStreams.values().removeIf(s -> s.session().equals(id));
     }
 
     @Override
@@ -254,6 +343,10 @@ public final class SimVenue implements Application, AutoCloseable {
 
     public int activeStreams() {
         return streams.size();
+    }
+
+    public int activeForwardStreams() {
+        return forwardStreams.size();
     }
 
     @Override

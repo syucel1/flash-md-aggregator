@@ -262,3 +262,37 @@ test("gateway url follows the page", () => {
   assert.equal(gatewayUrl({ protocol: "https:", host: "md.example.com" }), "wss://md.example.com/ws");
   assert.equal(gatewayUrl({ protocol: "http:", host: "localhost:8080" }), "ws://localhost:8080/ws");
 });
+
+test("spot and forward of a pair are separate subscriptions; grids are replayed too", () => {
+  const { conn, sockets } = setup();
+  conn.subscribe({ pair: "EURUSD" });
+  conn.subscribe({ pair: "EURUSD", tenor: "1M", views: true });
+  conn.subscribe({ pair: "EURUSD", tenor: "1M", views: false }); // replaces the one above
+  conn.watchForwards({ pair: "EURUSD", profile: "EFFECTIVE" });
+  conn.start();
+  const s = last(sockets);
+  s.open();
+  s.receive({ type: "hello", server: "gw", protocol: 1, auth: "none" });
+  s.receive({ type: "authenticated", user: "anonymous", composition: true, maxDepth: 20, profiles: ["EFFECTIVE"] });
+  assert.deepEqual(s.ops().filter((o) => o !== "ping"), ["subscribe", "subscribe", "forwards"]);
+  assert.equal((s.sent[1] as { views: boolean }).views, false);
+  assert.equal(conn.stats.subscriptions, 3);
+
+  const grids: unknown[] = [];
+  const views: unknown[] = [];
+  conn.on("fwdgrid", (g) => grids.push(g));
+  conn.on("views", (v) => views.push(v));
+  s.receive({ type: "fwdgrid", pair: "EURUSD", tradeDate: "2026-12-02", profile: "EFFECTIVE",
+    spot: { valueDate: "2026-12-04", bid: null, ask: null }, rows: [] });
+  s.receive({ type: "views", pair: "EURUSD", tenor: "1M", bands: [] });
+  s.receive({ type: "views", pair: "EURUSD", tenor: "1M" }); // malformed: dropped
+  assert.equal(grids.length, 1);
+  assert.equal(views.length, 1);
+
+  conn.unsubscribe("EURUSD", "1M");
+  conn.unwatchForwards("EURUSD");
+  conn.unwatchForwards("EURUSD"); // twice: one message only
+  const noPings = s.sent.filter((m) => (m as { op: string }).op !== "ping");
+  assert.deepEqual(noPings.slice(3), [{ op: "unsubscribe", pair: "EURUSD", tenor: "1M" }, { op: "unforwards", pair: "EURUSD" }]);
+  assert.deepEqual(conn.subscriptions().map((r) => r.tenor ?? "SP"), ["SP"]);
+});

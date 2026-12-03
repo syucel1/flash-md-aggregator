@@ -1,5 +1,6 @@
 package com.turing.md.gateway.session;
 
+import com.turing.md.common.Dates;
 import com.turing.md.common.InstrumentKey;
 import com.turing.md.common.LiquidityAttrs;
 import com.turing.md.common.Prices;
@@ -14,7 +15,8 @@ import com.turing.md.schema.aggregated.FilterProfile;
  * numbers are exact up to 2^53, plenty), prices are strings at the pair's scale.
  *
  * <pre>
- * {"type":"book","pair":"EURUSD","instrument":"EURUSD.SP.20261204","v":812,"ts":1764...,
+ * {"type":"book","pair":"EURUSD","instrument":"EURUSD.SP.20261204","tenor":"SP","valueDate":"2026-12-04",
+ *  "v":812,"ts":1764...,
  *  "synced":true,"crossed":false,"halted":false,"profile":"EFFECTIVE",
  *  "bid":"1.08495","ask":"1.08500","mid":"1.084975",
  *  "bids":[{"px":"1.08495","qty":6000000,"c":[{"s":"LSEG","q":1000000,"f":"FA,LL"}]}], "asks":[...]}
@@ -37,6 +39,8 @@ public final class BookRenderer {
                 .field("type", "book")
                 .field("pair", sub.pairName())
                 .field("instrument", InstrumentKey.toString(book.instrument()))
+                .field("tenor", sub.tenor())
+                .field("valueDate", Dates.toIsoString(InstrumentKey.valueDate(book.instrument())))
                 .field("v", book.version())
                 .field("ts", book.tsAgg())
                 .field("synced", book.isSynced())
@@ -98,7 +102,7 @@ public final class BookRenderer {
     }
 
     /** Best price with a non zero size under the profile (EFFECTIVE can zero out the top level). */
-    static long best(AggBookMirror.Book book, Side side, FilterProfile p) {
+    public static long best(AggBookMirror.Book book, Side side, FilterProfile p) {
         for (AggBookMirror.Level l : book.levels(side)) {
             if (levelQty(l, p) > 0) {
                 return l.price();
@@ -107,7 +111,7 @@ public final class BookRenderer {
         return Prices.NULL;
     }
 
-    static long levelQty(AggBookMirror.Level l, FilterProfile p) {
+    public static long levelQty(AggBookMirror.Level l, FilterProfile p) {
         switch (p) {
             case DISPLAY:
                 return l.raw();

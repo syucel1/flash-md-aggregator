@@ -17,7 +17,10 @@ class VenueConfigsTest {
             "  - id: 1",
             "    name: LSEG",
             "    symbolFormat: SLASH",
-            "    subscribe: [EURUSD, USDJPY]",
+            "    subscribe: [EURUSD, USDJPY, EURUSD.M1]",
+            "    forwards:",
+            "      pairs: [EURUSD, GBPUSD]",
+            "      tenors: SN, 1W, 1M",
             "    symbols:",
             "      USDCNH: \"CNH/USD!\"",
             "    connection:",
@@ -54,6 +57,16 @@ class VenueConfigsTest {
     }
 
     @Test
+    void forwardsBlockWithoutTenorsUsesTheDefaultSet() {
+        ConfigNode n = SimpleYaml.parse("forwards:\n  pairs: [EURUSD]\n");
+        assertEquals(8, VenueConfigs.subscriptions(n).forwards().size());
+        ConfigNode bad = SimpleYaml.parse("forwards:\n  pairs: [EURUSD]\n  tenors: 1M, someday\n");
+        assertThrows(ConfigException.class, () -> VenueConfigs.subscriptions(bad));
+        ConfigNode broken = SimpleYaml.parse("subscribe: [EURUSD.B]\n");
+        assertThrows(ConfigException.class, () -> VenueConfigs.subscriptions(broken));
+    }
+
+    @Test
     void typeDefaultsToTheVenueName() {
         VenueConfig c = new VenueConfig(3, "Sim", "h", 1, "a", "b", 30, java.util.Map.of());
         assertEquals("sim", VenueConfigs.adapterType(c));
@@ -62,8 +75,11 @@ class VenueConfigsTest {
     @Test
     void subscriptionsAndSymbology() {
         SubscriptionSet subs = VenueConfigs.subscriptions(venue(0));
-        assertEquals(2, subs.size());
+        // 2 spot + EURUSD.1M (also in the forwards block, counted once) + 2 pairs x 3 tenors
+        assertEquals(2 + 6, subs.size());
         assertTrue(subs.contains(Subscription.spot("USDJPY")));
+        assertTrue(subs.contains(Subscription.parse("GBPUSD.SN")));
+        assertEquals(6, subs.forwards().size());
         assertEquals(0, VenueConfigs.subscriptions(venue(1)).size());
 
         SymbolMapper m = VenueConfigs.symbolMapper(venue(0));

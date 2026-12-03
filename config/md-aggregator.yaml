@@ -55,6 +55,9 @@ venues:
     name: 360T              # multi-bank platform, one source per LP stream
     symbolFormat: SLASH
     subscribe: [EURUSD, GBPUSD, USDJPY]
+    forwards:                 # pairs x tenors streamed as forwards (default tenors: SN,1W,2W,1M,2M,3M,6M,1Y)
+      pairs: [EURUSD, GBPUSD]
+      tenors: SN, 1W, 1M, 3M
     connection:
       host: localhost
       port: 7000
@@ -70,6 +73,11 @@ venues:
       firmConditions: A
       quoteSizes: 1m, 5m, 10m
       quietLpMs: 30000
+      forwardsVia: RFS          # QuoteRequest per tenor and amount (MD: market data like spot)
+      forwardSizes: 1m, 5m
+      rfsSilenceMs: 10000
+      rfsRetryMs: 1000
+      pointsUnit: RATE
       username: TURINGMD
       passwordRef: env:T360_FIX_PASSWORD
     sizeMultiplier: 1
@@ -95,11 +103,18 @@ normaliser:
   heartbeatIntervalMs: 100
   offMarketBps: 100
   priceScales: {USDJPY: 4}
+  spotRefMaxAgeMs: 2000      # points-only forwards built on an older venue spot go out INDICATIVE
 
 engine:
   maxDepth: 20
   snapshotIntervalMs: 1000
   crossAlertMs: 500
+  outrightRoll: CLEAR        # empty outright books at the 17:00 NY roll; EXPIRED_ONLY keeps future dates
+  views:                     # price-for-size views per size band (doc 03 section 4); no bands = no views
+    bands:
+      default: 1m, 5m, 10m
+      EURUSD: 1m, 2m, 5m, 10m, 25m
+    allocations: false       # combined view allocations too (OQ-12)
   ranking: firm, priority, fresh, size
   duplicates:
     default: MAX
@@ -122,7 +137,21 @@ gateway:
   heartbeatSeconds: 15
   idleSeconds: 45
   authTimeoutSeconds: 10
+  forwardTenors: SN,1W,2W,1M,2M,3M,6M,1Y   # rows of the forwards grid in the trader view
+
+replication:                 # md-app replicate --role source | sink (OQ-3: until Chronicle Enterprise)
+  source:
+    port: 9600
+    streams: [md.normalised, md.aggregated.s0]
+    heartbeatMs: 1000
+  sink:
+    host: localhost            # the primary
+    port: 9600
+    streams: [md.normalised, md.aggregated.s0]
+    stateDir: queues/replication
+    deadAfterMs: 5000
 
 devstack:
   pairs: [EURUSD, GBPUSD, USDJPY]
+  forwardTenors: SN, 1W, 1M, 3M   # sim streams these as forward books too (empty = spot only)
   intervalMicros: 2000

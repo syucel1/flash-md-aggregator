@@ -149,6 +149,7 @@ public final class BookDecoder {
         long trades;
         long droppedWhileRecovering;
         long malformed;
+        long forwardSnapshots;
         long unknownLp;
         long filtered;
         long withdrawals;
@@ -187,6 +188,10 @@ public final class BookDecoder {
 
         public long droppedWhileRecovering() {
             return droppedWhileRecovering;
+        }
+
+        public long forwardSnapshots() {
+            return forwardSnapshots;
         }
 
         public long malformed() {
@@ -308,6 +313,12 @@ public final class BookDecoder {
             return;
         }
         stats.snapshots++;
+        if (isForward(tenor)) {
+            // a streamed forward book: full refreshes, no RptSeq, and the spot book's
+            // sequence / recovery state for the same symbol must not be reset by it
+            stats.forwardSnapshots++;
+            return;
+        }
         if (options.useRptSeq()) {
             SequenceTracker t = rptSeq.computeIfAbsent(symbol, s -> new SequenceTracker());
             t.reset(lastRptSeq >= 0 ? lastRptSeq + 1 : -1);
@@ -452,6 +463,11 @@ public final class BookDecoder {
         e.addEntry(action, type == ENTRY_BID ? 0 : 1, entryId, pxMantissa, pxExp, szMantissa, szExp, position);
     }
 
+    /** SettlType present and not spot ("0", "SP" or empty). */
+    static boolean isForward(String settlType) {
+        return !settlType.isEmpty() && !"0".equals(settlType) && !"SP".equalsIgnoreCase(settlType);
+    }
+
     /** Venue order ids are strings; books want a long. 62 bits, never 0 (0 means "market by price"). */
     static long entryIdOf(String venueId) {
         long h = 1125899906842597L;
@@ -463,7 +479,7 @@ public final class BookDecoder {
     }
 
     /** UTCTimestamp (yyyyMMdd-HH:mm:ss[.SSS]) to epoch nanos, 0 if unparsable. */
-    static long parseUtc(String s) {
+    public static long parseUtc(String s) {
         try {
             LocalDateTime t = LocalDateTime.parse(s, s.length() > 17 ? UTC_MS : UTC_S);
             return t.toEpochSecond(ZoneOffset.UTC) * 1_000_000_000L + t.getNano();
