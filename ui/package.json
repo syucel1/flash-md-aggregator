@@ -1,8 +1,8 @@
 {
-  "name": "turing-md-trader-view",
+  "name": "flash-md-trader-view",
   "version": "0.1.0",
   "private": true,
-  "description": "Browser trader view for the Turing MD aggregator: aggregated depth ladders with per source composition.",
+  "description": "Browser trader view for the Flash MD aggregator: aggregated depth ladders with per source composition.",
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/copy-public.mjs",

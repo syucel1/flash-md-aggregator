@@ -91,7 +91,7 @@ The **simulator** is built first (02 §9). It is a FIX 4.4 acceptor that can gen
 ## 8. Codebase structure (Gradle multi-module)
 
 ```text
-turing-md-aggregator/
+flash-md-aggregator/
   md-schema/              message definitions (source for Chronicle DTOs now, SBE later)
   md-common/              ids, scaled prices, calendars & tenor calculator, ref-data
   md-transport-api/       MdTransport, StartPosition

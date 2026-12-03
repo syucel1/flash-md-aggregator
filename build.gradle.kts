@@ -5,7 +5,7 @@ plugins {
 }
 
 allprojects {
-    group = "com.turing.md"
+    group = "com.flash.md"
     version = "0.1.0-SNAPSHOT"
 
     repositories {

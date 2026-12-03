@@ -20,7 +20,7 @@ import {
 
 type AnyPanel = Panel | ForwardsPanel;
 
-const TOKEN_KEY = "turing-md.token";
+const TOKEN_KEY = "flash-md.token";
 
 /** Token from "#token=..." (then removed from the address bar) or the session. */
 function takeToken(): string | null {
@@ -71,7 +71,7 @@ class App {
     const header = el(
       "header",
       { class: "top" },
-      el("h1", {}, "Turing ", el("span", { text: "MD" })),
+      el("h1", {}, "Flash ", el("span", { text: "MD" })),
       this.stateEl,
       this.rttEl,
       this.statusEl,
@@ -187,7 +187,7 @@ class App {
 const root = document.getElementById("app");
 if (root) {
   new App(root);
-  document.title = `Turing MD · ${[...document.querySelectorAll(".panel h2")].map((h) => h.textContent).join(" ")}`;
+  document.title = `Flash MD · ${[...document.querySelectorAll(".panel h2")].map((h) => h.textContent).join(" ")}`;
 } else {
   console.error("no #app element");
 }

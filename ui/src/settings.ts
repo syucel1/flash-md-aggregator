@@ -37,7 +37,7 @@ export interface StorageLike {
   setItem(key: string, value: string): void;
 }
 
-const KEY = "turing-md.trader-view.v1";
+const KEY = "flash-md.trader-view.v1";
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
@@ -190,7 +190,7 @@ function clone(s: Settings): Settings {
 export function safeStorage(): StorageLike | null {
   try {
     const s = globalThis.localStorage;
-    const probe = "__turing_md_probe__";
+    const probe = "__flash_md_probe__";
     s.setItem(probe, "1");
     s.removeItem(probe);
     return s;

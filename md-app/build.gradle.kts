@@ -18,7 +18,7 @@ dependencies {
 }
 
 application {
-    mainClass.set("com.turing.md.app.Launcher")
+    mainClass.set("com.flash.md.app.Launcher")
     @Suppress("UNCHECKED_CAST")
     applicationDefaultJvmArgs = rootProject.extra["chronicleJvmArgs"] as List<String>
 }

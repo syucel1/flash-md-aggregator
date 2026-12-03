@@ -1,6 +1,6 @@
-# Turing MD Aggregator: design documentation
+# Flash MD Aggregator: design documentation
 
-**Status:** Draft v0.1 (design phase) · **Component:** market data aggregation, the first building block of the Turing electronic trading platform.
+**Status:** Draft v0.1 (design phase) · **Component:** market data aggregation, the first building block of the Flash electronic trading platform.
 
 The aggregator connects to every FX venue the platform has an account with: FIX ECNs, bank streams and proprietary APIs. It normalises their books and publishes one **aggregated FX spot and forward book**. At each price level the book shows how much liquidity each source contributes. Two consumers use it: a browser-based trader view, and the platform's quant models and algorithms.
 
@@ -27,7 +27,7 @@ The aggregator connects to every FX venue the platform has an account with: FIX 
 The Markdown files are the source of truth. GitHub renders them directly, Mermaid diagrams included. The generated outputs are committed so people can read them without a toolchain:
 
 - `docs/site/index.html`: static, self-contained HTML site (diagrams pre-rendered to SVG)
-- `docs/pdf/turing-md-aggregator-design.pdf`: all documents combined into one PDF
+- `docs/pdf/flash-md-aggregator-design.pdf`: all documents combined into one PDF
 
 To regenerate:
 

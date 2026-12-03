@@ -1,6 +1,6 @@
-# turing-md-aggregator
+# flash-md-aggregator
 
-Market data aggregator for the Turing electronic FX trading platform.
+Market data aggregator for the Flash electronic FX trading platform.
 
 ## What it does
 
@@ -48,7 +48,7 @@ replayed or moved to another host without the others noticing. Diagram source:
 [`docs/diagrams/01-architecture.dot`](docs/diagrams/01-architecture.dot)
 (`dot -Tpng -Gdpi=150 01-architecture.dot -o 01-architecture.png`).
 
-**Design:** [docs](docs/README.md) · [HTML](docs/site/index.html) · [PDF](docs/pdf/turing-md-aggregator-design.pdf)
+**Design:** [docs](docs/README.md) · [HTML](docs/site/index.html) · [PDF](docs/pdf/flash-md-aggregator-design.pdf)
 
 ## Building
 
