@@ -5,7 +5,7 @@ plugins {
 description = "Venue simulator (FIX 4.4 acceptor generating synthetic books) and its adapter."
 
 dependencies {
-    implementation(project(":md-adapter-fix-common"))
+    api(project(":md-adapter-fix-common"))
     implementation(project(":md-transport-chronicle"))
     implementation(libs.slf4j.api)
     runtimeOnly(libs.logback.classic)

@@ -18,6 +18,8 @@ public abstract class AggBook implements MdMessage {
     public static final int FLAG_LOCKED = 1 << 1;
     /** Published because a source changed state rather than because of a price update. */
     public static final int FLAG_STATE_CHANGE = 1 << 2;
+    /** At least one contributing source has the instrument halted on its venue. */
+    public static final int FLAG_HALTED = 1 << 3;
 
     private int shardId;
     private long shardSeq;

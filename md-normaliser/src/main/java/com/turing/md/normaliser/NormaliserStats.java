@@ -14,6 +14,7 @@ public final class NormaliserStats {
     long offMarket;
     long valueDateMismatch;
     long ignoredKinds;
+    long ladders;
     long tradeDateRolls;
 
     public long rawEvents() {
@@ -58,6 +59,10 @@ public final class NormaliserStats {
 
     public long ignoredKinds() {
         return ignoredKinds;
+    }
+
+    public long ladders() {
+        return ladders;
     }
 
     public long tradeDateRolls() {

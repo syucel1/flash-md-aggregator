@@ -13,6 +13,7 @@ public final class MarketDataRequests {
 
     public static final char SUBSCRIBE = '1';      // snapshot + updates
     public static final char UNSUBSCRIBE = '2';    // disable previous snapshot + update request
+    public static final char SNAPSHOT_ONLY = '0';  // one-off snapshot, used for recovery
 
     private MarketDataRequests() {
     }
@@ -34,6 +35,16 @@ public final class MarketDataRequests {
 
     public static MarketDataRequest unsubscribe(String reqId, String symbol) {
         MarketDataRequest req = new MarketDataRequest(new MDReqID(reqId), new SubscriptionRequestType(UNSUBSCRIBE), new MarketDepth(0));
+        addEntryTypes(req);
+        MarketDataRequest.NoRelatedSym sym = new MarketDataRequest.NoRelatedSym();
+        sym.set(new Symbol(symbol));
+        req.addGroup(sym);
+        return req;
+    }
+
+    /** One-off 35=W for a symbol, without touching the streaming subscription (recovery). */
+    public static MarketDataRequest snapshot(String reqId, String symbol, int depth) {
+        MarketDataRequest req = new MarketDataRequest(new MDReqID(reqId), new SubscriptionRequestType(SNAPSHOT_ONLY), new MarketDepth(depth));
         addEntryTypes(req);
         MarketDataRequest.NoRelatedSym sym = new MarketDataRequest.NoRelatedSym();
         sym.set(new Symbol(symbol));

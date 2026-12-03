@@ -8,7 +8,10 @@ public final class EngineStats {
     long snapshotsPublished;
     long notOurs;
     long unknownSource;
-    long ignoredFullAmount;
+    long ladders;
+    long quoteCancels;
+    long expiredQuotes;
+    long crossedAlerts;
     long lateSpotEvents;
     long spotRekeys;
     long staleTransitions;
@@ -34,8 +37,20 @@ public final class EngineStats {
         return unknownSource;
     }
 
-    public long ignoredFullAmount() {
-        return ignoredFullAmount;
+    public long ladders() {
+        return ladders;
+    }
+
+    public long quoteCancels() {
+        return quoteCancels;
+    }
+
+    public long expiredQuotes() {
+        return expiredQuotes;
+    }
+
+    public long crossedAlerts() {
+        return crossedAlerts;
     }
 
     public long lateSpotEvents() {
@@ -57,6 +72,6 @@ public final class EngineStats {
     @Override
     public String toString() {
         return "events=" + events + " updates=" + updatesPublished + " snapshots=" + snapshotsPublished + " unknownSource=" + unknownSource
-                + " ignoredFA=" + ignoredFullAmount + " lateSpot=" + lateSpotEvents + " rekeys=" + spotRekeys + " stale=" + staleTransitions;
+                + " ladders=" + ladders + " lateSpot=" + lateSpotEvents + " rekeys=" + spotRekeys + " stale=" + staleTransitions;
     }
 }

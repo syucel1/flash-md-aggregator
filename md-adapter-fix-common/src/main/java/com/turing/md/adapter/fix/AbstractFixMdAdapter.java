@@ -76,7 +76,7 @@ public abstract class AbstractFixMdAdapter implements VenueAdapter, Application 
     @Override
     public void start(AdapterContext context) {
         this.ctx = context;
-        this.decoder = new FixBookDecoder(context.writer(), this::requestSnapshot);
+        this.decoder = new FixBookDecoder(context.writer(), this::requestSnapshot, decoderOptions());
         SessionSettings settings = FixSettings.initiator(config);
         try {
             initiator = new SocketInitiator(this, new MemoryStoreFactory(), settings, new SLF4JLogFactory(settings),
@@ -150,6 +150,28 @@ public abstract class AbstractFixMdAdapter implements VenueAdapter, Application 
         }
     }
 
+    /** How this venue's W/X messages are to be read; venues streaming ladders override. */
+    protected BookDecoder.Options decoderOptions() {
+        return BookDecoder.Options.book();
+    }
+
+    /** Called after every decoded market data message (watchdogs, metrics). */
+    protected void onMarketData(Message message, long tsRecv) {
+        // hook
+    }
+
+    protected FixBookDecoder decoder() {
+        return decoder;
+    }
+
+    protected AdapterContext context() {
+        return ctx;
+    }
+
+    protected SessionID sessionId() {
+        return sessionId;
+    }
+
     /** Venue dialect hook, e.g. add a custom tag for the stream type. */
     protected void customiseRequest(Message request, Subscription subscription) {
         // default FIX 4.4
@@ -211,13 +233,11 @@ public abstract class AbstractFixMdAdapter implements VenueAdapter, Application 
         lastMessageNanos = tsRecv;
         messages.incrementAndGet();
         String type = message.getHeader().getString(MsgType.FIELD);
+        if (decoder.onMessage(message, tsRecv)) {
+            onMarketData(message, tsRecv);
+            return;
+        }
         switch (type) {
-            case MsgType.MARKET_DATA_SNAPSHOT_FULL_REFRESH:
-                decoder.onSnapshot(message, tsRecv);
-                break;
-            case MsgType.MARKET_DATA_INCREMENTAL_REFRESH:
-                decoder.onIncremental(message, tsRecv);
-                break;
             case MsgType.MARKET_DATA_REQUEST_REJECT:
                 String text = message.isSetField(Text.FIELD) ? message.getString(Text.FIELD) : "";
                 LOG.error("{}: market data request rejected: {}", config.name(), text);

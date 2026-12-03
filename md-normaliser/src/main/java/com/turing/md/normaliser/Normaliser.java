@@ -25,7 +25,9 @@ import com.turing.md.schema.normalised.BookEntries;
 import com.turing.md.schema.normalised.BookSnapshot;
 import com.turing.md.schema.normalised.Heartbeat;
 import com.turing.md.schema.normalised.InstrumentStatus;
+import com.turing.md.schema.normalised.LadderRungs;
 import com.turing.md.schema.normalised.QuoteCancel;
+import com.turing.md.schema.normalised.QuoteLadder;
 import com.turing.md.schema.normalised.SourceStatus;
 import com.turing.md.schema.raw.RawMdEvent;
 import com.turing.md.schema.raw.RawSessionEvent;
@@ -42,9 +44,9 @@ import java.math.RoundingMode;
  * <p>Stages per raw event: adapterSeq check, source resolution, symbol + value date resolution
  * (cached per trade date), price/size scaling, attribute enrichment, sanity checks, publish.
  *
- * <p>Phase 0 scope (TRNGMD-101): book events (snapshots, incrementals), session events, heartbeats,
- * trade date roll. Quote ladders (full amount streams) are normalised in TRNGMD-102; inverted
- * venue symbols are rejected until a venue actually needs them.
+ * <p>Handles book events (snapshots, incrementals), full amount quote ladders, session events,
+ * heartbeats and the trade date roll. Inverted venue symbols are rejected until a venue actually
+ * needs them.
  */
 public final class Normaliser {
 
@@ -65,6 +67,7 @@ public final class Normaliser {
     private final BookSnapshot snapshot = new BookSnapshot();
     private final BookDelta delta = new BookDelta();
     private final QuoteCancel quoteCancel = new QuoteCancel();
+    private final QuoteLadder ladder = new QuoteLadder();
     private final SourceStatus sourceStatus = new SourceStatus();
     private final InstrumentStatus instrumentStatus = new InstrumentStatus();
     private final Heartbeat heartbeat = new Heartbeat();
@@ -153,11 +156,11 @@ public final class Normaliser {
             case INCREMENTAL:
                 publishDeltas(e, venue, source, inst, now);
                 break;
+            case QUOTE:
+                publishLadder(e, venue, source, inst, now);
+                break;
             case QUOTE_CANCEL:
-                quoteCancel.reset();
-                fillHeader(quoteCancel.header(), e, source, inst, now, EntryKind.QUOTE).addFlags(EventFlags.LAST_IN_BATCH);
-                quoteCancel.reason(QuoteCancel.REASON_WITHDRAWN);
-                publish(quoteCancel);
+                publishQuoteCancel(e, source, inst, now, QuoteCancel.REASON_WITHDRAWN);
                 break;
             case SECURITY_STATUS:
                 instrumentStatus.reset();
@@ -165,9 +168,7 @@ public final class Normaliser {
                 instrumentStatus.state(InstrumentState.fromCode(e.statusCode()));
                 publish(instrumentStatus);
                 break;
-            case QUOTE:
             default:
-                // full amount ladders arrive with TRNGMD-102
                 stats.ignoredKinds++;
                 break;
         }
@@ -328,6 +329,81 @@ public final class Normaliser {
                 stats.offMarket++;
             }
             publish(delta);
+        }
+    }
+
+    /**
+     * A streamed ladder: each entry is one rung (side, size, price). Published as one QuoteLadder,
+     * rungs sorted by size; an empty ladder means the LP pulled its prices.
+     */
+    private void publishLadder(RawMdEvent e, VenueRules venue, SourceInfo source, InstrumentCache.Entry inst, long now) {
+        ladder.reset();
+        fillHeader(ladder.header(), e, source, inst, now, EntryKind.QUOTE).addFlags(EventFlags.LAST_IN_BATCH);
+        ladder.quoteId(quoteIdOf(e.quoteRef())).expiryNs(e.expiryNs());
+        for (int i = 0; i < e.entryCount(); i++) {
+            long px = scalePrice(e, i, inst);
+            long qty = scaleQty(e, i, venue);
+            if (px <= 0 || qty <= 0 || e.side(i) < 0 || e.side(i) > 1) {
+                stats.badEntries++;
+                continue;
+            }
+            LadderRungs rungs = ladder.side(Side.fromCode(e.side(i)));
+            if (rungs.count() == LadderRungs.MAX_RUNGS) {
+                stats.badEntries++;
+                continue;
+            }
+            rungs.add(qty, px);
+            if (isOffMarket(px, inst.instrument)) {
+                stats.offMarket++;
+            }
+        }
+        if (ladder.isEmpty()) {
+            publishQuoteCancel(e, source, inst, now, QuoteCancel.REASON_EMPTY_LADDER);
+            return;
+        }
+        sortBySize(ladder.bids());
+        sortBySize(ladder.asks());
+        stats.ladders++;
+        publish(ladder);
+    }
+
+    private void publishQuoteCancel(RawMdEvent e, SourceInfo source, InstrumentCache.Entry inst, long now, int reason) {
+        quoteCancel.reset();
+        fillHeader(quoteCancel.header(), e, source, inst, now, EntryKind.QUOTE).addFlags(EventFlags.LAST_IN_BATCH);
+        quoteCancel.quoteId(quoteIdOf(e.quoteRef())).reason(reason);
+        publish(quoteCancel);
+    }
+
+    /** Venue quote references are text; we carry a stable 63 bit hash of them. */
+    static long quoteIdOf(CharSequence ref) {
+        long h = 1125899906842597L;
+        for (int i = 0; i < ref.length(); i++) {
+            h = 31 * h + ref.charAt(i);
+        }
+        return h & Long.MAX_VALUE;
+    }
+
+    /** Rungs by size, ascending; ladders are short, insertion sort in place via a scratch copy. */
+    private final long[] rungScratchSize = new long[LadderRungs.MAX_RUNGS];
+    private final long[] rungScratchPrice = new long[LadderRungs.MAX_RUNGS];
+
+    private void sortBySize(LadderRungs r) {
+        int n = r.count();
+        for (int i = 0; i < n; i++) {
+            long sz = r.size(i);
+            long px = r.price(i);
+            int j = i - 1;
+            while (j >= 0 && rungScratchSize[j] > sz) {
+                rungScratchSize[j + 1] = rungScratchSize[j];
+                rungScratchPrice[j + 1] = rungScratchPrice[j];
+                j--;
+            }
+            rungScratchSize[j + 1] = sz;
+            rungScratchPrice[j + 1] = px;
+        }
+        r.clear();
+        for (int i = 0; i < n; i++) {
+            r.add(rungScratchSize[i], rungScratchPrice[i]);
         }
     }
 

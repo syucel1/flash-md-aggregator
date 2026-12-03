@@ -14,6 +14,8 @@ import com.turing.md.schema.normalised.SourceStatus;
 import com.turing.md.schema.raw.RawMdEvent;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -75,6 +77,7 @@ class RoundTripTest {
         assertEquals(2, r.entryCount());
         assertEquals(-5, r.priceExponent(1));
         assertEquals(15, r.sizeMantissa(1));
+        assertEquals(1_796_216_001_000_000_000L, r.expiryNs());
 
         AggBookUpdate a = (AggBookUpdate) roundTrip(MessageTypes.AGG_BOOK_UPDATE);
         assertEquals(1, a.bids().levelCount());
@@ -101,6 +104,22 @@ class RoundTripTest {
         assertEquals(0, buf.remaining());
         assertEquals(1_053_130, read.price());
         assertEquals(InstrumentState.OPEN.code(), 0, "sanity");
+    }
+
+    @Test
+    void rawEventV1WithoutExpiryStillReads() {
+        RawMdEvent v2 = new RawMdEvent();
+        Fixtures.fill(v2);
+        ByteArrayBuffer b = new ByteArrayBuffer();
+        v2.encode(b);
+        byte[] bytes = b.toByteArray();
+        // what a v1 writer produced: version byte 1 and no trailing expiry
+        byte[] v1 = Arrays.copyOf(bytes, bytes.length - 8);
+        v1[0] = 1;
+        RawMdEvent read = new RawMdEvent();
+        read.decode(ByteArrayBuffer.wrap(v1));
+        assertEquals(0, read.expiryNs());
+        assertEquals("EUR/USD", read.symbol().toString());
     }
 
     @Test

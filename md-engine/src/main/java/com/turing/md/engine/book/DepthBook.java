@@ -14,7 +14,7 @@ import java.util.Arrays;
  * <p>Venues are sloppy about NEW vs CHANGE, so: NEW on an existing entry acts as CHANGE, CHANGE on
  * a missing entry acts as NEW, DELETE of a missing entry is counted and ignored.
  */
-public final class DepthBook {
+public final class DepthBook implements BookView {
 
     private static final long NO_SLOT = -1;
 
@@ -129,7 +129,34 @@ public final class DepthBook {
         return unknownDeletes;
     }
 
+    @Override
     public boolean isEmpty() {
         return bids.count() == 0 && asks.count() == 0;
+    }
+
+    @Override
+    public int levelCount(Side side) {
+        return side(side).count();
+    }
+
+    @Override
+    public long price(Side side, int level) {
+        return side(side).price(level);
+    }
+
+    @Override
+    public long rawQty(Side side, int level) {
+        return side(side).qty(level);
+    }
+
+    /** CLOB liquidity is additive: effective is a running sum of rawQty, no cumulative table needed. */
+    @Override
+    public boolean hasCumulativeEffective() {
+        return false;
+    }
+
+    @Override
+    public long cumulativeEffective(Side side, int level) {
+        throw new UnsupportedOperationException("depth books are additive");
     }
 }

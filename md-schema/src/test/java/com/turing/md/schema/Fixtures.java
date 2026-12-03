@@ -57,7 +57,8 @@ final class Fixtures {
             t.set(1_053_125, 2_000_000, Side.ASK.code());
         } else if (m instanceof RawMdEvent r) {
             r.venueId(3).adapterSeq(9).venueSeq(140).tsVenue(1).tsRecv(2).flags(1).kind(RawMdEvent.Kind.INCREMENTAL)
-                    .symbol("EUR/USD").tenor("SP").lpName("BankA").quoteRef("Q-1-abc").settlDate(20261204).statusCode(0);
+                    .symbol("EUR/USD").tenor("SP").lpName("BankA").quoteRef("Q-1-abc").settlDate(20261204).statusCode(0)
+                    .expiryNs(1_796_216_001_000_000_000L);
             r.addEntry(0, 0, 1_05312, 105312, -5, 2, 6, 0).addEntry(2, 1, 7_001, 105313, -5, 15, 5, 1);
         } else if (m instanceof RawSessionEvent r) {
             r.venueId(3).adapterSeq(10).tsRecv(5).type(RawSessionEvent.Type.GAP_DETECTED).lpName("").text("expected 104 got 105");
