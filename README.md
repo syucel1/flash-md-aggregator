@@ -1,6 +1,52 @@
 # turing-md-aggregator
 
-Market data aggregator for the Turing electronic FX trading platform. It connects to FX venues (FIX ECNs, bank streams, proprietary APIs) and publishes an aggregated spot and forward book that shows, at every price level, how much liquidity each source contributes.
+Market data aggregator for the Turing electronic FX trading platform.
+
+## What it does
+
+A bank's FX desk doesn't get prices from one place. Banks, matching venues and multi-dealer
+platforms each stream their own prices for every currency pair, each in their own FIX dialect,
+with their own sizes, value date conventions and quirks. A trader or a pricing algo looking at
+EUR/USD wants one answer to "what is the market right now, and who is showing it?"
+
+This system builds that answer:
+
+1. **Connects to the venues.** One adapter per venue (LSEG Matching, 360T, a simulator for
+   development) logs in over FIX, subscribes to spot and forward prices and recovers from gaps
+   and disconnects on its own.
+2. **Translates everything into one format.** The normaliser turns every venue's messages into
+   the same canonical event: same instrument ids, same price scale, same value dates. Forward
+   points are turned into outright prices, stale or crossed quotes are flagged.
+3. **Builds the consolidated book.** The aggregation engine merges all sources into one order
+   book per instrument (EUR/USD spot, EUR/USD 1M, ...). At every price level it keeps who
+   contributes and how much, so you can always see *where* a price comes from, not just the
+   price. It also works out what a given size would actually cost (sweep the book, or deal the
+   whole amount with one bank, or the cheapest mix of the two).
+4. **Hands it out.** Traders see it in the browser (depth ladders, size bands, a forwards grid)
+   through the gateway; algos and quant models embed `md-client` and get the books in process;
+   other hosts (algo servers, DR) receive the same streams through replication.
+
+### Why
+
+- **Best price, with context.** The top of book is only useful if you know who is behind it,
+  how firm it is and how much you can really trade there. The book keeps that detail.
+- **One feed for everyone.** The trader screen, the pricing engine and the hedging algos all read
+  the same numbers, so they can't disagree about the market.
+- **Fast and predictable.** The hot path is single threaded per shard with no allocation once
+  warm, so latency doesn't wobble when the market gets busy.
+- **Replayable.** Every stream is journaled to disk (Chronicle Queue). Any day can be replayed
+  through the engine and gives exactly the same output, which is how bugs get reproduced and
+  how changes are checked (the golden replay test).
+
+## Architecture
+
+![Architecture](docs/diagrams/01-architecture.png)
+
+Prices flow from top to bottom. Each tier only talks to the next one through named streams
+(`raw.<venue>`, `md.normalised`, `md.aggregated.s<N>`), so any process can be restarted,
+replayed or moved to another host without the others noticing. Diagram source:
+[`docs/diagrams/01-architecture.dot`](docs/diagrams/01-architecture.dot)
+(`dot -Tpng -Gdpi=150 01-architecture.dot -o 01-architecture.png`).
 
 **Design:** [docs](docs/README.md) · [HTML](docs/site/index.html) · [PDF](docs/pdf/turing-md-aggregator-design.pdf)
 
