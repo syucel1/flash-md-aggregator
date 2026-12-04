@@ -13,7 +13,7 @@ dependencies {
 }
 
 application {
-    mainClass.set("com.turing.md.replay.ReplayMain")
+    mainClass.set("com.flash.md.replay.ReplayMain")
     @Suppress("UNCHECKED_CAST")
     applicationDefaultJvmArgs = rootProject.extra["chronicleJvmArgs"] as List<String>
 }

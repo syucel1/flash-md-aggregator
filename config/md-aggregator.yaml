@@ -1,4 +1,4 @@
-# Turing MD aggregator - example configuration (dev defaults).
+# Flash MD aggregator - example configuration (dev defaults).
 # Venue and source ids are persisted in the queues: never renumber, only add.
 
 queues: ./queues
@@ -14,7 +14,7 @@ venues:
     connection:             # for `md-app adapter --venue SIM` against a separately started SimVenueMain
       host: localhost
       port: 9878
-      senderCompId: TURINGMD
+      senderCompId: FLASHMD
       targetCompId: SIMVENUE
     adapter:
       type: sim
@@ -30,7 +30,7 @@ venues:
     connection:             # conformance environment; prod values come from the deployment overlay
       host: localhost
       port: 4501
-      senderCompId: TURINGMD
+      senderCompId: FLASHMD
       targetCompId: LSEGMATCH
       heartbeatSeconds: 30
     adapter:
@@ -42,7 +42,7 @@ venues:
       requestBurst: 10
       silenceMs: 5000
       venueSilenceMs: 3000
-      username: TURINGMD01
+      username: FLASHMD01
       passwordRef: env:LSEG_FIX_PASSWORD
     sources:
       - name: LSEG
@@ -61,7 +61,7 @@ venues:
     connection:
       host: localhost
       port: 7000
-      senderCompId: TURINGMD
+      senderCompId: FLASHMD
       targetCompId: 360T
       heartbeatSeconds: 30
     adapter:
@@ -78,7 +78,7 @@ venues:
       rfsSilenceMs: 10000
       rfsRetryMs: 1000
       pointsUnit: RATE
-      username: TURINGMD
+      username: FLASHMD
       passwordRef: env:T360_FIX_PASSWORD
     sizeMultiplier: 1
     sources:

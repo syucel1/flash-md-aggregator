@@ -14,7 +14,7 @@ dependencies {
 }
 
 application {
-    mainClass.set("com.turing.md.sim.SimVenueMain")
+    mainClass.set("com.flash.md.sim.SimVenueMain")
     @Suppress("UNCHECKED_CAST")
     applicationDefaultJvmArgs = rootProject.extra["chronicleJvmArgs"] as List<String>
 }

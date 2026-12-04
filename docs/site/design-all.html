@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Turing MD Aggregator - Design</title><style>/* Light, print-oriented stylesheet for the combined PDF (docs/site/design-all.html). */
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Flash MD Aggregator - Design</title><style>/* Light, print-oriented stylesheet for the combined PDF (docs/site/design-all.html). */
 :root { --fg:#172033; --fg-2:#3a465b; --muted:#6b778c; --line:#dde3ea; --soft:#f5f7fa; --accent:#2563eb;
   --c-venue:#d97706; --c-adapter:#0d9488; --c-norm:#2563eb; --c-queue:#7c3aed; --c-engine:#db2777; --c-dist:#16a34a; }
 * { box-sizing:border-box; }
@@ -46,8 +46,8 @@ figure.diagram svg { max-width:100%; height:auto; }
 }
 </style></head>
 <body class="print-doc">
-<section class="cover"><div class="cover-band"></div><div class="eyebrow">Turing electronic trading platform</div>
-<h1>Turing MD Aggregator</h1><p class="subtitle">Market data aggregator — design</p>
+<section class="cover"><div class="cover-band"></div><div class="eyebrow">Flash electronic trading platform</div>
+<h1>Flash MD Aggregator</h1><p class="subtitle">Market data aggregator — design</p>
 <p class="meta">FX spot &amp; forwards · Draft v0.1 · build 2026-12-02</p></section>
 <section class="toc-page"><h2>Contents</h2><ol class="contents"><li><span>00</span>Overview and scope</li><li><span>01</span>Domain model</li><li><span>02</span>Venue adapters and normalisation</li><li><span>03</span>Aggregation engine</li><li><span>04</span>Messaging and distribution</li><li><span>05</span>Non-functional requirements, operations and roadmap</li><li><span>ADR-001</span>Chronicle Queue for messaging in phase 1, Aeron as the target</li><li><span>ADR-002</span>Separate normalisation from aggregation with a persisted queue</li></ol></section>
 <section class="chapter"><h1 id="00-overview-and-scope">00: Overview and scope</h1>
@@ -58,7 +58,7 @@ do, who consumes it, and the shape of the solution. Later documents go
 into the detail.</p>
 </blockquote>
 <h2 id="1-context">1. Context</h2>
-<p>Turing is an electronic FX trading platform. Its first component is
+<p>Flash is an electronic FX trading platform. Its first component is
 the <strong>market data aggregator (MDA)</strong>. It holds the
 platform's single, consistent view of the external market. Everything
 built later (pricing, smart order routing, algos, TCA) depends on this
@@ -2308,7 +2308,7 @@ queues plus the archive give a complete, ordered audit trail.</li>
 </ul>
 <h2 id="8-codebase-structure-gradle-multi-module">8. Codebase structure
 (Gradle multi-module)</h2>
-<pre class="text"><code>turing-md-aggregator/
+<pre class="text"><code>flash-md-aggregator/
   md-schema/              message definitions (source for Chronicle DTOs now, SBE later)
   md-common/              ids, scaled prices, calendars &amp; tenor calculator, ref-data
   md-transport-api/       MdTransport, StartPosition

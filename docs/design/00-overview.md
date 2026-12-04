@@ -4,7 +4,7 @@
 
 ## 1. Context
 
-Turing is an electronic FX trading platform. Its first component is the **market data aggregator (MDA)**. It holds the platform's single, consistent view of the external market. Everything built later (pricing, smart order routing, algos, TCA) depends on this view.
+Flash is an electronic FX trading platform. Its first component is the **market data aggregator (MDA)**. It holds the platform's single, consistent view of the external market. Everything built later (pricing, smart order routing, algos, TCA) depends on this view.
 
 The platform has accounts with several liquidity venues, which reach us through different protocols:
 

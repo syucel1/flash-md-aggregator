@@ -42,8 +42,8 @@ TOOLS = Path(__file__).resolve().parent
 SITE_CSS = TOOLS / "site.css"
 PRINT_CSS = TOOLS / "doc-style.css"
 MERMAID_CDN = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"
-PDF_NAME = "turing-md-aggregator-design.pdf"
-PROJECT = "Turing MD Aggregator"
+PDF_NAME = "flash-md-aggregator-design.pdf"
+PROJECT = "Flash MD Aggregator"
 
 # Component palette: (fill, stroke, text) per theme.
 PALETTE = {
@@ -312,7 +312,7 @@ def landing_body(docs: list[Doc]) -> str:
         ("venue", "Venues"), ("adapter", "Connectivity"), ("norm", "Normalisation"), ("queue", "Messaging"),
         ("engine", "Aggregation"), ("dist", "Distribution"), ("consumer", "Consumers")])
     return f"""<section class="hero">
-<div class="eyebrow">Turing electronic trading platform &middot; component 1</div>
+<div class="eyebrow">Flash electronic trading platform &middot; component 1</div>
 <h1>Market data aggregator</h1>
 <p class="lead">Connects to every FX venue the platform trades with and publishes one aggregated
 spot and forward book. Every price level shows how much liquidity each source contributes.
@@ -333,7 +333,7 @@ def print_page(docs: list[Doc], css: str) -> str:
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>{PROJECT} - Design</title><style>{css}</style></head>
 <body class="print-doc">
-<section class="cover"><div class="cover-band"></div><div class="eyebrow">Turing electronic trading platform</div>
+<section class="cover"><div class="cover-band"></div><div class="eyebrow">Flash electronic trading platform</div>
 <h1>{PROJECT}</h1><p class="subtitle">Market data aggregator &mdash; design</p>
 <p class="meta">FX spot &amp; forwards &middot; Draft v0.1 &middot; build {dt.date.today().isoformat()}</p></section>
 <section class="toc-page"><h2>Contents</h2><ol class="contents">{toc}</ol></section>

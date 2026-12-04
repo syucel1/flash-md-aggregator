@@ -1,4 +1,4 @@
-# Turing MD message schema
+# Flash MD message schema
 #
 # This file is the written contract for the md.* streams (design doc 04 §4). The Java classes
 # in md-schema are hand written against it for now; SBE codecs will be generated from it when
