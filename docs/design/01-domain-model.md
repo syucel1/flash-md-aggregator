@@ -168,5 +168,5 @@ AggLevel
 | ID | Question |
 |---|---|
 | OQ-5 | Does any phase-1 venue reveal the LP identity behind full-amount streams? This decides how far duplicate-LP detection can go. |
-| OQ-6 | Holiday calendar source: vendor feed (e.g. Copp Clark) or maintained in-house? |
+| OQ-6 | Holiday calendar source: a commercial calendar feed or maintained in-house? |
 | OQ-7 | Which forward tenors does the trader view show by default? Proposed: SN, 1W, 2W, 1M, 2M, 3M, 6M, 1Y. |

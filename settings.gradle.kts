@@ -10,7 +10,6 @@ include(
     "md-adapter-fix-common",
     "md-adapter-sim",
     "md-adapter-clob",
-    "md-adapter-mdp",
     "md-normaliser",
     "md-engine",
     "md-replay",

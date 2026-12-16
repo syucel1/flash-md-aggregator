@@ -11,8 +11,8 @@ EUR/USD wants one answer to "what is the market right now, and who is showing it
 
 This system builds that answer:
 
-1. **Connects to the venues.** One adapter per venue (CLOB venue, MDP, a simulator for
-   development) logs in over FIX, subscribes to spot and forward prices and recovers from gaps
+1. **Connects to the venues.** One adapter per venue (a central limit order book venue and a
+   simulator for development) logs in over FIX, subscribes to spot and forward prices and recovers from gaps
    and disconnects on its own.
 2. **Translates everything into one format.** The normaliser turns every venue's messages into
    the same canonical event: same instrument ids, same price scale, same value dates. Forward
@@ -48,7 +48,7 @@ replayed or moved to another host without the others noticing. Diagram source:
 [`docs/diagrams/01-architecture.dot`](docs/diagrams/01-architecture.dot)
 (`dot -Tpng -Gdpi=150 01-architecture.dot -o 01-architecture.png`).
 
-**Design:** [docs](docs/README.md) · [HTML](docs/site/index.html) · [PDF](docs/pdf/flash-md-aggregator-design.pdf)
+**Design:** [docs](docs/README.md), starting with the [overview](docs/design/00-overview.md)
 
 ## Building
 
@@ -74,7 +74,6 @@ Chronicle Queue needs a few `--add-opens/--add-exports` flags on Java 17+. They 
 | `md-adapter-fix-common` | QuickFIX/J glue for FIX venues |
 | `md-adapter-sim` | venue simulator + its adapter |
 | `md-adapter-clob` | CLOB venue adapter: MBP / MBO, snapshot recovery, silence watchdog |
-| `md-adapter-mdp` | Multi-dealer platform adapter: per LP full amount ladders, LP directory |
 | `md-normaliser` | raw venue events -> canonical events |
 | `md-engine` | aggregation engine |
 | `md-replay` | replay tooling, golden tests |
