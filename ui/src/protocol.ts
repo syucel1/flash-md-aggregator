@@ -6,7 +6,7 @@ export type FilterProfile = "DISPLAY" | "EFFECTIVE" | "FIRM_ONLY";
 export const PROFILES: readonly FilterProfile[] = ["DISPLAY", "EFFECTIVE", "FIRM_ONLY"];
 
 export interface Contribution {
-  /** source name, e.g. "LSEG" or "360T:BankA" */
+  /** source name, e.g. "CLOB" or "MDP:BankA" */
   s: string;
   /** size from this source under the subscribed profile */
   q: number;

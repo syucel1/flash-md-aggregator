@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * One venue adapter as its own process, writing raw.&lt;venue&gt;:
  * <pre>
- *   md-app adapter --config config/md-aggregator.yaml --venue LSEG
+ *   md-app adapter --config config/md-aggregator.yaml --venue CLOB
  * </pre>
  * The venue block needs {@code connection:} and {@code subscribe:}; everything under
  * {@code adapter:} is handed to the adapter as properties.

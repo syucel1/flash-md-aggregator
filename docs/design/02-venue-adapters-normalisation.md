@@ -15,13 +15,13 @@ The two layers are separated so that adding a venue only means writing a decoder
 
 ```mermaid
 flowchart TB
-  subgraph P1[adapter process: venue-360t]
+  subgraph P1[adapter process: venue-mdp]
     direction LR
-    S1[FIX session<br/>QuickFIX/J]:::adapter --> D1[Decoder]:::adapter --> RQ1[(raw.360t)]:::queue
+    S1[FIX session<br/>QuickFIX/J]:::adapter --> D1[Decoder]:::adapter --> RQ1[(raw.mdp)]:::queue
   end
-  subgraph P2[adapter process: venue-lseg]
+  subgraph P2[adapter process: venue-clob]
     direction LR
-    S2[FIX session<br/>QuickFIX/J]:::adapter --> D2[Decoder]:::adapter --> RQ2[(raw.lseg)]:::queue
+    S2[FIX session<br/>QuickFIX/J]:::adapter --> D2[Decoder]:::adapter --> RQ2[(raw.clob)]:::queue
   end
   subgraph PN[normaliser process]
     direction LR
@@ -172,10 +172,10 @@ Each event is checked against a **reference mid** per pair. That is the median o
 | Venue | Feed | Liquidity | Adapter notes |
 |---|---|---|---|
 | **Simulator** (in-house) | FIX 4.4 server, configurable | Both types | First adapter built. Drives all integration tests and can replay recorded raw queues as a venue. |
-| **LSEG Matching** | FIX 4.4 / proprietary | Sweepable CLOB, firm | Incremental book. Snapshot recovery path is critical. |
-| **360T** | FIX 4.4 market data | FA streams per LP, mostly last look | LP identity per stream → `SourceId` per LP. Forwards via stream request. |
+| **CLOB venue** | FIX 4.4 / proprietary | Sweepable CLOB, firm | Incremental book. Snapshot recovery path is critical. |
+| **MDP** | FIX 4.4 market data | FA streams per LP, mostly last look | LP identity per stream → `SourceId` per LP. Forwards via stream request. |
 
-Venue specifications (rules of engagement, certification) have to be obtained under the venue agreements. The adapter design above is intentionally protocol-neutral.
+The adapters are written against the public FIX 4.4 standard. Venue specific behaviour sits behind configuration switches, so the design stays protocol-neutral.
 
 ## 10. Open questions
 

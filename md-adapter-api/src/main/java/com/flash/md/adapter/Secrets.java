@@ -12,8 +12,8 @@ import java.util.function.Function;
  * reference to where it lives:
  *
  * <pre>
- *   passwordRef: env:LSEG_FIX_PASSWORD        # environment variable
- *   passwordRef: file:/run/secrets/lseg_pw    # file (k8s / docker secret mount), trailing newline trimmed
+ *   passwordRef: env:CLOB_FIX_PASSWORD        # environment variable
+ *   passwordRef: file:/run/secrets/clob_pw    # file (k8s / docker secret mount), trailing newline trimmed
  *   username: FLASH01                        # non-secret values may be plain
  * </pre>
  *

@@ -19,7 +19,7 @@ class RfsQuoteDecoderTest {
     private static final RfsStreamKey ONE_M_5M = new RfsStreamKey("EUR/USD", "1M", 5_000_000);
 
     private final RawCapture cap = new RawCapture();
-    private final RfsStreams streams = new RfsStreams("360T", RfsStreams.Timings.defaults());
+    private final RfsStreams streams = new RfsStreams("MDP", RfsStreams.Timings.defaults());
     private final QuoteLadderAssembler ladders = new QuoteLadderAssembler(cap.writer);
     private final String id1;
     private final String id5;
@@ -34,7 +34,7 @@ class RfsQuoteDecoderTest {
     }
 
     private RfsQuoteDecoder decoder(RfsQuoteDecoder.PointsUnit unit, long validity) {
-        // like the 360T dialect: a quote nobody can be attributed to is unknown, not "the venue"
+        // like the MDP dialect: a quote nobody can be attributed to is unknown, not "the venue"
         BookDecoder.LpResolver lp = (m, e) -> {
             String name = BookDecoder.LpResolver.partyRole(35).lpName(m, e);
             return name.isEmpty() ? null : name;

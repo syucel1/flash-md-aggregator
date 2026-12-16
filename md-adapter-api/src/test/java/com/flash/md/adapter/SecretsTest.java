@@ -13,13 +13,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SecretsTest {
 
     private static VenueConfig venue(Map<String, String> props) {
-        return new VenueConfig(1, "LSEG", "h", 1, "S", "T", 30, props);
+        return new VenueConfig(1, "CLOB", "h", 1, "S", "T", 30, props);
     }
 
     @Test
     void referenceWinsOverPlainValue() {
-        Secrets s = Secrets.of(Map.of("LSEG_PW", "hunter2"));
-        VenueConfig v = venue(Map.of("password", "plain", "passwordRef", "env:LSEG_PW"));
+        Secrets s = Secrets.of(Map.of("CLOB_PW", "hunter2"));
+        VenueConfig v = venue(Map.of("password", "plain", "passwordRef", "env:CLOB_PW"));
         assertEquals(Optional.of("hunter2"), s.resolve(v, "password"));
     }
 

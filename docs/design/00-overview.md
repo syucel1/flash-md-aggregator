@@ -10,8 +10,8 @@ The platform has accounts with several liquidity venues, which reach us through 
 
 | Venue type | Examples | Typical protocol | Liquidity style |
 |---|---|---|---|
-| Multi-dealer ECN / central limit order book | LSEG Matching, Cboe FX, LMAX, EBS Market | FIX 4.4 / ITCH / proprietary binary | Sweepable, mostly firm |
-| Multi-bank platform | 360T, LSEG FXall streaming, Bloomberg FXGO streams | FIX 4.4 | Full-amount streams, often last look |
+| Multi-dealer ECN / central limit order book | exchange-style FX ECNs | FIX 4.4 or a binary protocol | Sweepable, mostly firm |
+| Multi-bank platform | multi-dealer platforms that relay bank streams | FIX 4.4 | Full-amount streams, often last look |
 | Direct bank / non-bank streams | Tier-1 bank FIX streams, XTX, Citadel Sec. | FIX 4.4 (bank-specific dialect) | Full-amount ladders, often last look |
 
 Each venue publishes its own book. The MDA turns these into one **aggregated book**. Within that book, liquidity is ordered **by price, then by a configurable ranking**, and every price level keeps its **composition**: which source contributes how much.
@@ -19,8 +19,8 @@ Each venue publishes its own book. The MDA turns these into one **aggregated boo
 ```text
 EUR/USD SPOT  (value date 2026-12-04)                                   BID side
  price     total(raw)  total(effective)  composition
- 1.05312     3.0m          3.0m          LSEG 2.0m [S,firm]  | 360T:BankA 1.0m [FA,LL]
- 1.05311     6.0m          5.0m          CboeFX 1.0m [S]     | BankB 5.0m [FA,LL] (ladder 1/5)
+ 1.05312     3.0m          3.0m          CLOB 2.0m [S,firm]  | MDP:BankA 1.0m [FA,LL]
+ 1.05311     6.0m          5.0m          ECN 1.0m [S]     | BankB 5.0m [FA,LL] (ladder 1/5)
  1.05310    12.0m         10.0m          ...
  S = sweepable, FA = full amount, LL = last look
 ```
@@ -29,7 +29,7 @@ The raw total and the effective total differ because full-amount ladders, and th
 
 ## 2. How this compares with industry practice
 
-This design follows the established FX aggregator pattern. Commercial examples include smartTrade LiquidityFX, Integral, MarketFactory, FlexTrade, BidFX and Currenex, and many banks build their own. The parts that are standard:
+This design follows the established FX aggregator pattern. Several vendors sell aggregators, and many banks build their own. The parts that are standard:
 
 1. A single price-ordered book across all sources, keeping per-source detail at each level.
 2. **Explicit modelling of liquidity type.** Sweepable central-limit-order-book liquidity can be summed across levels. Full-amount (FA) quotes cannot: a 1/5/10m FA ladder from one LP means at most 10m from that LP, not 16m.
@@ -100,7 +100,7 @@ flowchart TB
   end
   subgraph L7[Venues]
     direction LR
-    V1[LSEG Matching]:::venue ~~~ V2[360T]:::venue ~~~ V3[Cboe FX / LMAX]:::venue ~~~ V4[Bank streams]:::venue
+    V1[CLOB venue]:::venue ~~~ V2[MDP]:::venue ~~~ V3[Other ECNs]:::venue ~~~ V4[Bank streams]:::venue
   end
   L1 ~~~ L2 ~~~ L3 ~~~ L4 ~~~ L5 ~~~ L6 ~~~ L7
   classDef venue fill:#fff4e0,stroke:#d97706,color:#78350f
@@ -118,8 +118,8 @@ flowchart TB
 flowchart TB
   subgraph Venues[External venues]
     direction LR
-    V1[360T<br/>FIX]:::venue
-    V2[LSEG Matching<br/>FIX]:::venue
+    V1[MDP<br/>FIX]:::venue
+    V2[CLOB venue<br/>FIX]:::venue
     V3[ECN / CLOB<br/>FIX / ITCH]:::venue
     V4[Bank streams<br/>FIX]:::venue
   end
@@ -197,7 +197,7 @@ The key choice is to **separate normalisation from aggregation with a persisted 
 
 | ID | Question | Owner | Needed by |
 |---|---|---|---|
-| OQ-1 | Final list and order of phase-1 venues (proposed: 360T and LSEG Matching, plus a simulator) | Business | Doc 02 |
+| OQ-1 | Final list and order of phase-1 venues (proposed: one multi-dealer platform and one CLOB venue, plus a simulator) | Business | Doc 02 |
 | OQ-2 | Latency target for the algo path: colocation (sub-100µs) or on-prem/cloud (low ms)? | Business / Infra | Doc 05 |
 | OQ-3 | Chronicle Queue Enterprise licence for cross-host replication, or a single-host deployment in phase 1? | Infra / Procurement | Doc 04 |
 | OQ-4 | Show last-look liquidity in the main view, or flagged and lower-ranked? | Trading | Doc 03 |

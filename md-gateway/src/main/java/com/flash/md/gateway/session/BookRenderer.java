@@ -19,7 +19,7 @@ import com.flash.md.schema.aggregated.FilterProfile;
  *  "v":812,"ts":1764...,
  *  "synced":true,"crossed":false,"halted":false,"profile":"EFFECTIVE",
  *  "bid":"1.08495","ask":"1.08500","mid":"1.084975",
- *  "bids":[{"px":"1.08495","qty":6000000,"c":[{"s":"LSEG","q":1000000,"f":"FA,LL"}]}], "asks":[...]}
+ *  "bids":[{"px":"1.08495","qty":6000000,"c":[{"s":"CLOB","q":1000000,"f":"FA,LL"}]}], "asks":[...]}
  * </pre>
  * Contribution flags: FA full amount, LL last look, IND indicative, OFF off market, DUP duplicate
  * (same LP seen through another venue, adds nothing to the level).

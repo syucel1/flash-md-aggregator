@@ -11,8 +11,8 @@ dependencies {
     implementation(project(":md-replication"))
     implementation(project(":md-transport-chronicle"))
     implementation(project(":md-adapter-sim"))
-    implementation(project(":md-adapter-lseg"))
-    implementation(project(":md-adapter-360t"))
+    implementation(project(":md-adapter-clob"))
+    implementation(project(":md-adapter-mdp"))
     implementation(libs.slf4j.api)
     runtimeOnly(libs.logback.classic)
 }

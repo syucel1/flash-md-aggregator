@@ -15,9 +15,9 @@ class SourcesConfigTest {
     private static final String YAML = String.join("\n",
             "venues:",
             "  - id: 1",
-            "    name: LSEG",
+            "    name: CLOB",
             "  - id: 2",
-            "    name: 360T",
+            "    name: MDP",
             "    sources:",
             "      - lp: BankA",
             "        lpSlot: 1",
@@ -31,15 +31,15 @@ class SourcesConfigTest {
     @Test
     void buildsRegistries() {
         SourcesConfig c = SourcesConfig.from(SimpleYaml.parse(YAML));
-        assertEquals("LSEG", c.venues().name(1));
-        SourceInfo lseg = c.sources().require(SourceIds.venueOnly(1));
-        assertEquals(LiquidityType.SWEEPABLE, lseg.liquidityType());
+        assertEquals("CLOB", c.venues().name(1));
+        SourceInfo clob = c.sources().require(SourceIds.venueOnly(1));
+        assertEquals(LiquidityType.SWEEPABLE, clob.liquidityType());
         SourceInfo bankA = c.sources().require(SourceIds.of(2, 1));
-        assertEquals("360T:BankA", bankA.name());
+        assertEquals("MDP:BankA", bankA.name());
         assertEquals(7, bankA.lpId());
         assertEquals(Firmness.LAST_LOOK, bankA.firmness());
         assertEquals(3000, bankA.staleAfterMs());
-        assertEquals("BankA", c.venue("360t").sources().get(0).lpName());
+        assertEquals("BankA", c.venue("mdp").sources().get(0).lpName());
     }
 
     @Test

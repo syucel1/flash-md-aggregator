@@ -11,7 +11,7 @@ import com.flash.md.schema.aggregated.AggViews;
  * {"type":"views","pair":"EURUSD","tenor":"SP","bands":[
  *   {"size":1000000,
  *    "sweep":{"bid":{"vwap":"1.084950","worst":"1.084950","filled":1000000},"ask":{...}},
- *    "fa":{"bid":{"px":"1.084940","src":"360T:BankA","px2":null,"src2":null},"ask":{...}},
+ *    "fa":{"bid":{"px":"1.084940","src":"MDP:BankA","px2":null,"src2":null},"ask":{...}},
  *    "combined":{"bid":{...},"ask":{...}}}]}
  * </pre>
  */

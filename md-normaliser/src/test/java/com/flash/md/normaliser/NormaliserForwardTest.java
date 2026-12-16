@@ -39,9 +39,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Forward ladders: tenor resolution, outrights from points, the forward attributes, the roll. */
 class NormaliserForwardTest {
 
-    private static final int T360 = 2;
-    private static final int BANK_A = SourceIds.of(T360, 1);
-    private static final int BANK_B = SourceIds.of(T360, 2);
+    private static final int Mdp = 2;
+    private static final int BANK_A = SourceIds.of(Mdp, 1);
+    private static final int BANK_B = SourceIds.of(Mdp, 2);
     private static final int EURUSD = CcyPair.parse("EURUSD");
     private static final long MS = 1_000_000L;
 
@@ -59,11 +59,11 @@ class NormaliserForwardTest {
     @BeforeEach
     void setUp() {
         SourceRegistry sources = new SourceRegistry()
-                .add(new SourceInfo(SourceIds.venueOnly(T360), "360T", 0, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000))
-                .add(new SourceInfo(BANK_A, "360T:BankA", 7, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000))
-                .add(new SourceInfo(BANK_B, "360T:BankB", 8, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000));
+                .add(new SourceInfo(SourceIds.venueOnly(Mdp), "MDP", 0, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000))
+                .add(new SourceInfo(BANK_A, "MDP:BankA", 7, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000))
+                .add(new SourceInfo(BANK_B, "MDP:BankB", 8, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000));
         NormaliserConfig cfg = new NormaliserConfig(sources, HolidayCalendars.bundled(), new TradeDateClock())
-                .venue(new VenueRules(T360, "360T", new SymbolMapper("SLASH"), 1).lp("BankA", BANK_A).lp("BankB", BANK_B)
+                .venue(new VenueRules(Mdp, "MDP", new SymbolMapper("SLASH"), 1).lp("BankA", BANK_A).lp("BankB", BANK_B)
                         .tenorAlias("1MO", "1M"))
                 .spotRefMaxAgeMillis(2_000);
         clock = new ManualClock(nyNanos("2026-12-02T10:00:00"));
@@ -72,7 +72,7 @@ class NormaliserForwardTest {
 
     private RawMdEvent ladder(String lp, String tenor) {
         RawMdEvent e = new RawMdEvent();
-        e.venueId(T360).adapterSeq(++adapterSeq).venueSeq(adapterSeq).tsRecv(clock.nanos()).kind(RawMdEvent.Kind.QUOTE)
+        e.venueId(Mdp).adapterSeq(++adapterSeq).venueSeq(adapterSeq).tsRecv(clock.nanos()).kind(RawMdEvent.Kind.QUOTE)
                 .symbol("EUR/USD").tenor(tenor).lpName(lp).quoteRef("q" + adapterSeq).flags(EventFlags.LAST_IN_BATCH);
         return e;
     }
@@ -172,9 +172,9 @@ class NormaliserForwardTest {
 
     private NormaliserConfig newConfig() {
         SourceRegistry sources = new SourceRegistry()
-                .add(new SourceInfo(BANK_A, "360T:BankA", 7, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000));
+                .add(new SourceInfo(BANK_A, "MDP:BankA", 7, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000));
         return new NormaliserConfig(sources, HolidayCalendars.bundled(), new TradeDateClock())
-                .venue(new VenueRules(T360, "360T", new SymbolMapper("SLASH"), 1).lp("BankA", BANK_A));
+                .venue(new VenueRules(Mdp, "MDP", new SymbolMapper("SLASH"), 1).lp("BankA", BANK_A));
     }
 
     @Test

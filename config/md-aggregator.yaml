@@ -24,17 +24,17 @@ venues:
         staleAfterMs: 2000
 
   - id: 1
-    name: LSEG              # LSEG Matching, sweepable CLOB
+    name: CLOB              # CLOB venue, sweepable CLOB
     symbolFormat: SLASH
     subscribe: [EURUSD, GBPUSD, USDJPY]
     connection:             # conformance environment; prod values come from the deployment overlay
       host: localhost
       port: 4501
       senderCompId: FLASHMD
-      targetCompId: LSEGMATCH
+      targetCompId: CLOBVENUE
       heartbeatSeconds: 30
     adapter:
-      type: lseg
+      type: clob
       bookType: MBP
       marketDepth: 0
       recovery: SNAPSHOT
@@ -43,16 +43,16 @@ venues:
       silenceMs: 5000
       venueSilenceMs: 3000
       username: FLASHMD01
-      passwordRef: env:LSEG_FIX_PASSWORD
+      passwordRef: env:CLOB_FIX_PASSWORD
     sources:
-      - name: LSEG
+      - name: CLOB
         liquidity: SWEEPABLE
         firmness: FIRM
         priority: 10
         staleAfterMs: 2000
 
   - id: 2
-    name: 360T              # multi-bank platform, one source per LP stream
+    name: MDP              # multi-bank platform, one source per LP stream
     symbolFormat: SLASH
     subscribe: [EURUSD, GBPUSD, USDJPY]
     forwards:                 # pairs x tenors streamed as forwards (default tenors: SN,1W,2W,1M,2M,3M,6M,1Y)
@@ -62,13 +62,13 @@ venues:
       host: localhost
       port: 7000
       senderCompId: FLASHMD
-      targetCompId: 360T
+      targetCompId: MDP
       heartbeatSeconds: 30
     adapter:
-      type: 360t
+      type: mdp
       lpSource: PARTY
       lpRole: 35
-      lpMap: "BANKA.LDN=BankA, BANKB.LDN=BankB"   # provider ids from 360T -> lp names below
+      lpMap: "BANKA.LDN=BankA, BANKB.LDN=BankB"   # provider ids from MDP -> lp names below
       quoteValidityMs: 2000
       firmConditions: A
       quoteSizes: 1m, 5m, 10m
@@ -79,10 +79,10 @@ venues:
       rfsRetryMs: 1000
       pointsUnit: RATE
       username: FLASHMD
-      passwordRef: env:T360_FIX_PASSWORD
+      passwordRef: env:Mdp_FIX_PASSWORD
     sizeMultiplier: 1
     sources:
-      - name: 360T:BankA
+      - name: MDP:BankA
         lp: BankA
         lpSlot: 1
         lpId: 7
@@ -90,7 +90,7 @@ venues:
         firmness: LAST_LOOK
         priority: 5
         staleAfterMs: 3000
-      - name: 360T:BankB
+      - name: MDP:BankB
         lp: BankB
         lpSlot: 2
         lpId: 8

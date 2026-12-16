@@ -44,9 +44,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NormaliserTest {
 
-    private static final int LSEG = 1;
-    private static final int T360 = 2;
-    private static final int BANK_A = SourceIds.of(T360, 1);
+    private static final int CLOB = 1;
+    private static final int Mdp = 2;
+    private static final int BANK_A = SourceIds.of(Mdp, 1);
 
     private final InMemoryTransport transport = new InMemoryTransport();
     private ManualClock clock;
@@ -61,12 +61,12 @@ class NormaliserTest {
     @BeforeEach
     void setUp() {
         SourceRegistry sources = new SourceRegistry()
-                .add(new SourceInfo(SourceIds.venueOnly(LSEG), "LSEG", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
-                .add(new SourceInfo(SourceIds.venueOnly(T360), "360T", 0, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000))
-                .add(new SourceInfo(BANK_A, "360T:BankA", 7, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000));
+                .add(new SourceInfo(SourceIds.venueOnly(CLOB), "CLOB", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
+                .add(new SourceInfo(SourceIds.venueOnly(Mdp), "MDP", 0, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000))
+                .add(new SourceInfo(BANK_A, "MDP:BankA", 7, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000));
         NormaliserConfig cfg = new NormaliserConfig(sources, HolidayCalendars.bundled(), new TradeDateClock())
-                .venue(new VenueRules(LSEG, "LSEG", new SymbolMapper("SLASH"), 1))
-                .venue(new VenueRules(T360, "360T", new SymbolMapper("PLAIN"), 1_000_000).lp("BankA", BANK_A))
+                .venue(new VenueRules(CLOB, "CLOB", new SymbolMapper("SLASH"), 1))
+                .venue(new VenueRules(Mdp, "MDP", new SymbolMapper("PLAIN"), 1_000_000).lp("BankA", BANK_A))
                 .heartbeatIntervalMillis(100);
         clock = new ManualClock(nyNanos("2026-12-02T10:00:00"));
         normaliser = new Normaliser(cfg, transport.publisher(Streams.NORMALISED), clock);
@@ -103,7 +103,7 @@ class NormaliserTest {
 
     @Test
     void snapshotIsScaledKeyedOnSpotDateAndEnriched() {
-        RawMdEvent e = raw(LSEG, RawMdEvent.Kind.SNAPSHOT, "EUR/USD");
+        RawMdEvent e = raw(CLOB, RawMdEvent.Kind.SNAPSHOT, "EUR/USD");
         e.addEntry(0, 0, 0, 105312, -5, 2_000_000, 0, 0)     // 1.05312 x 2m
          .addEntry(0, 1, 0, 1053130, -6, 15, 5, 1)          // 1.053130 x 1.5m (as 15e5)
          .addEntry(0, 0, 0, 105311, -5, 0, 0, 2);           // zero size -> dropped
@@ -111,7 +111,7 @@ class NormaliserTest {
 
         BookSnapshot s = only(BookSnapshot.class).get(0);
         assertEquals(InstrumentKey.spot(CcyPair.parse("EURUSD"), 20261204), s.header().instrument(), "trade 2 Dec -> spot 4 Dec");
-        assertEquals(SourceIds.venueOnly(LSEG), s.header().sourceId());
+        assertEquals(SourceIds.venueOnly(CLOB), s.header().sourceId());
         assertEquals(1, s.bids().count());
         assertEquals(1_053_120, s.bids().price(0));
         assertEquals(2_000_000, s.bids().qty(0));
@@ -124,7 +124,7 @@ class NormaliserTest {
 
     @Test
     void incrementalBecomesDeltasWithLastInBatchOnTheLastOne() {
-        RawMdEvent e = raw(LSEG, RawMdEvent.Kind.INCREMENTAL, "EUR/USD");
+        RawMdEvent e = raw(CLOB, RawMdEvent.Kind.INCREMENTAL, "EUR/USD");
         e.addEntry(1, 0, 0, 105312, -5, 3_000_000, 0, 0)
          .addEntry(2, 1, 0, 105314, -5, 0, 0, 1)
          .addEntry(0, 1, 0, 105315, -5, 1_000_000, 0, 2);
@@ -143,7 +143,7 @@ class NormaliserTest {
 
     @Test
     void lpStreamsMapToTheirOwnSourceAndVenueSizeUnits() {
-        RawMdEvent e = raw(T360, RawMdEvent.Kind.SNAPSHOT, "GBPUSD").lpName("BankA");
+        RawMdEvent e = raw(Mdp, RawMdEvent.Kind.SNAPSHOT, "GBPUSD").lpName("BankA");
         e.addEntry(0, 0, 0, 127450, -5, 5, 0, 0);   // 5 (millions on this venue)
         normaliser.onMessage(e);
         BookSnapshot s = only(BookSnapshot.class).get(0);
@@ -152,13 +152,13 @@ class NormaliserTest {
         assertTrue(LiquidityAttrs.isFullAmount(s.header().attrs()));
         assertFalse(LiquidityAttrs.isFirm(s.header().attrs()));
 
-        normaliser.onMessage(raw(T360, RawMdEvent.Kind.SNAPSHOT, "GBPUSD").lpName("BankZ"));
+        normaliser.onMessage(raw(Mdp, RawMdEvent.Kind.SNAPSHOT, "GBPUSD").lpName("BankZ"));
         assertEquals(1, normaliser.stats().unknownSource());
     }
 
     @Test
     void streamedLadderBecomesQuoteLadderSortedBySize() {
-        RawMdEvent e = raw(T360, RawMdEvent.Kind.QUOTE, "GBPUSD").lpName("BankA").quoteRef("Q-77").expiryNs(clock.nanos() + 500_000_000L);
+        RawMdEvent e = raw(Mdp, RawMdEvent.Kind.QUOTE, "GBPUSD").lpName("BankA").quoteRef("Q-77").expiryNs(clock.nanos() + 500_000_000L);
         e.addEntry(0, 1, 0, 127470, -5, 10, 0, 0)   // 10m @ 1.27470
          .addEntry(0, 1, 0, 127460, -5, 1, 0, 1)    //  1m @ 1.27460
          .addEntry(0, 0, 0, 127440, -5, 5, 0, 2)    //  5m bid
@@ -179,7 +179,7 @@ class NormaliserTest {
 
     @Test
     void emptyLadderMeansTheLpPulledItsPrices() {
-        normaliser.onMessage(raw(T360, RawMdEvent.Kind.QUOTE, "GBPUSD").lpName("BankA").quoteRef("Q-78"));
+        normaliser.onMessage(raw(Mdp, RawMdEvent.Kind.QUOTE, "GBPUSD").lpName("BankA").quoteRef("Q-78"));
         QuoteCancel c = only(QuoteCancel.class).get(0);
         assertEquals(QuoteCancel.REASON_EMPTY_LADDER, c.reason());
         assertEquals(BANK_A, c.header().sourceId());
@@ -191,7 +191,7 @@ class NormaliserTest {
         for (RawSessionEvent.Type t : new RawSessionEvent.Type[] {RawSessionEvent.Type.LOGON, RawSessionEvent.Type.GAP_DETECTED,
             RawSessionEvent.Type.RECOVERED, RawSessionEvent.Type.LOGOUT}) {
             s.reset();
-            s.venueId(LSEG).adapterSeq(++adapterSeq).tsRecv(clock.nanos()).type(t).text(t.name());
+            s.venueId(CLOB).adapterSeq(++adapterSeq).tsRecv(clock.nanos()).type(t).text(t.name());
             normaliser.onMessage(s);
         }
         List<SourceStatus> st = only(SourceStatus.class);
@@ -205,9 +205,9 @@ class NormaliserTest {
 
     @Test
     void adapterSequenceGapMarksTheVenueRecovering() {
-        normaliser.onMessage(raw(LSEG, RawMdEvent.Kind.INCREMENTAL, "EUR/USD").addEntry(0, 0, 0, 105312, -5, 1, 6, 0));
+        normaliser.onMessage(raw(CLOB, RawMdEvent.Kind.INCREMENTAL, "EUR/USD").addEntry(0, 0, 0, 105312, -5, 1, 6, 0));
         adapterSeq += 3; // lost three raw events
-        normaliser.onMessage(raw(LSEG, RawMdEvent.Kind.INCREMENTAL, "EUR/USD").addEntry(0, 0, 0, 105311, -5, 1, 6, 0));
+        normaliser.onMessage(raw(CLOB, RawMdEvent.Kind.INCREMENTAL, "EUR/USD").addEntry(0, 0, 0, 105311, -5, 1, 6, 0));
         assertEquals(1, normaliser.stats().adapterGaps());
         List<SourceStatus> st = only(SourceStatus.class);
         assertEquals(1, st.size());
@@ -216,14 +216,14 @@ class NormaliserTest {
 
     @Test
     void unknownSymbolsAreCountedNotFatal() {
-        normaliser.onMessage(raw(LSEG, RawMdEvent.Kind.SNAPSHOT, "XAU/USD"));
+        normaliser.onMessage(raw(CLOB, RawMdEvent.Kind.SNAPSHOT, "XAU/USD"));
         assertEquals(1, normaliser.stats().unknownSymbol());
         assertEquals(0, only(BookSnapshot.class).size());
     }
 
     @Test
     void venueSettlementDateMismatchIsFlagged() {
-        RawMdEvent e = raw(LSEG, RawMdEvent.Kind.SNAPSHOT, "EUR/USD").settlDate(20261207);
+        RawMdEvent e = raw(CLOB, RawMdEvent.Kind.SNAPSHOT, "EUR/USD").settlDate(20261207);
         e.addEntry(0, 0, 0, 105312, -5, 1, 6, 0);
         normaliser.onMessage(e);
         assertEquals(1, normaliser.stats().valueDateMismatch());
@@ -246,7 +246,7 @@ class NormaliserTest {
         assertEquals(20261202, rolls.get(0).previousTradeDate());
         assertEquals(20261203, rolls.get(0).tradeDate());
 
-        RawMdEvent e = raw(LSEG, RawMdEvent.Kind.SNAPSHOT, "EUR/USD");
+        RawMdEvent e = raw(CLOB, RawMdEvent.Kind.SNAPSHOT, "EUR/USD");
         e.addEntry(0, 0, 0, 105312, -5, 1, 6, 0);
         normaliser.onMessage(e);
         assertEquals(InstrumentKey.spot(CcyPair.parse("EURUSD"), 20261207), only(BookSnapshot.class).get(0).header().instrument(),

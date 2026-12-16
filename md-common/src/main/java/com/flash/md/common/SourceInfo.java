@@ -5,7 +5,7 @@ package com.flash.md.common;
  * LP id from here when the venue does not send them per message.
  *
  * @param sourceId     packed id, see {@link SourceIds}
- * @param name         display name, e.g. "LSEG" or "360T:BankA"
+ * @param name         display name, e.g. "CLOB" or "MDP:BankA"
  * @param lpId         global LP id (same bank on two venues = same lpId), 0 if unknown/anonymous
  * @param liquidityType default liquidity type of this source
  * @param firmness     default firmness

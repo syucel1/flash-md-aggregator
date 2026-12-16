@@ -36,8 +36,8 @@ final class EngineFixture {
     static final String OUT = "md.aggregated.s1";
     static final int EURUSD = CcyPair.parse("EURUSD");
     static final long SPOT = InstrumentKey.spot(EURUSD, 20261204);
-    static final int LSEG = SourceIds.venueOnly(1);
-    static final int CBOE = SourceIds.venueOnly(2);
+    static final int CLOB = SourceIds.venueOnly(1);
+    static final int ECN = SourceIds.venueOnly(2);
     static final byte SWEEP_FIRM = LiquidityAttrs.of(LiquidityType.SWEEPABLE, Firmness.FIRM, EntryKind.LEVEL);
     static final byte FA_LAST_LOOK = LiquidityAttrs.of(LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, EntryKind.QUOTE);
     static final long MS = 1_000_000L;
@@ -54,8 +54,8 @@ final class EngineFixture {
 
     EngineFixture(EngineConfig config) {
         this(config, new SourceRegistry()
-                .add(new SourceInfo(LSEG, "LSEG", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
-                .add(new SourceInfo(CBOE, "CBOEFX", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 5, 2_000)));
+                .add(new SourceInfo(CLOB, "CLOB", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
+                .add(new SourceInfo(ECN, "ECN", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 5, 2_000)));
     }
 
     EngineFixture(EngineConfig config, SourceRegistry sources) {

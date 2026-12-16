@@ -8,8 +8,8 @@ This document defines the canonical model that every component shares. Venue qui
 
 | Type | Representation | Notes |
 |---|---|---|
-| `VenueId` | `short`, from static config | e.g. `1=LSEG_MATCHING`, `2=T360`, `3=CBOE_FX` |
-| `SourceId` | `int` = venue + liquidity provider | The **LP behind the venue**, where the venue reveals it. On 360T, `BankA` is a different source from `BankB`. On an anonymous central limit order book, the source is the venue itself. |
+| `VenueId` | `short`, from static config | e.g. `1=CLOB_VENUE`, `2=Mdp`, `3=ECN` |
+| `SourceId` | `int` = venue + liquidity provider | The **LP behind the venue**, where the venue reveals it. On a multi-dealer platform, `BankA` is a different source from `BankB`. On an anonymous central limit order book, the source is the venue itself. |
 | `LpId` | `int`, global LP registry | Lets the engine detect **the same LP across venues** (duplicate-liquidity handling, see 03 §6) |
 | `CcyPair` | `int` packed from two ISO-4217 codes (`base<<16 | quote`) | Canonical direction only: EUR/USD, never USD/EUR. Inverted venue pairs are flipped by the normaliser. |
 | `InstrumentKey` | `(CcyPair, ProductType, valueDate)` | `ProductType ∈ {SPOT, OUTRIGHT}`. Swaps and NDFs are reserved for later. |
