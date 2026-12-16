@@ -1,6 +1,6 @@
 package com.flash.md.transport;
 
-/** Stream names (design doc 04 §2). */
+/** Stream names. */
 public final class Streams {
 
     public static final String NORMALISED = "md.normalised";

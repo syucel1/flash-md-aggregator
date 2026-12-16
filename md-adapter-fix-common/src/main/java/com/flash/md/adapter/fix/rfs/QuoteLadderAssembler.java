@@ -14,7 +14,7 @@ import java.util.TreeMap;
 /**
  * Builds full amount ladders out of per-amount quotes. On RFS venues every (LP, amount) is its own
  * quote stream: BankA's 1m, 5m and 10m EURUSD 1M prices arrive as three unrelated 35=S messages.
- * Downstream a ladder is one complete replacement per LP (design doc 02 §4.2), so this keeps the
+ * Downstream a ladder is one complete replacement per LP, so this keeps the
  * latest quote per band and republishes the whole ladder whenever any band changes.
  *
  * <p>A band leaves the ladder when the LP cancels it, when its ValidUntilTime passes, or when the

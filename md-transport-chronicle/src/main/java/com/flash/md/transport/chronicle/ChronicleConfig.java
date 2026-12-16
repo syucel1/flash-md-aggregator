@@ -5,7 +5,7 @@ import java.nio.file.Path;
 /**
  * @param baseDir   every stream is a sub directory: {@code <baseDir>/<stream>}. Must be local disk (NVMe),
  *                  Chronicle does not support network file systems.
- * @param rollCycle "FAST_DAILY" (default, design doc 04 §2), "FAST_HOURLY" for tests that want many cycles
+ * @param rollCycle "FAST_DAILY" (default), "FAST_HOURLY" for tests that want many cycles
  */
 public record ChronicleConfig(Path baseDir, String rollCycle) {
 

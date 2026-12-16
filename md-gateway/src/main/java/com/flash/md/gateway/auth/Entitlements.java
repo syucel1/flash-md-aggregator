@@ -20,7 +20,7 @@ import java.util.Set;
  *   }
  * </pre>
  * Missing fields default to the least privilege that still shows a book: no pairs, no composition,
- * EFFECTIVE only, depth 10. "Market view only" (design doc 01) means there is no trading entitlement
+ * EFFECTIVE only, depth 10. "Market view only" means there is no trading entitlement
  * here at all, just visibility.
  */
 public final class Entitlements {

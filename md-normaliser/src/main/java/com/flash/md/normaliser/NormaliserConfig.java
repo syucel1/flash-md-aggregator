@@ -10,7 +10,7 @@ import java.util.Map;
 
 /**
  * Everything the normaliser needs to interpret raw events. Built once at start-up from config
- * files (phase 1 adds the YAML loader); tests build it in code.
+ * files by NormaliserConfigLoader; tests build it in code.
  */
 public final class NormaliserConfig {
 
@@ -55,7 +55,7 @@ public final class NormaliserConfig {
 
     /**
      * A venue spot older than this still converts its points-only forwards, but the result is
-     * flagged INDICATIVE (design doc 01 §5).
+     * flagged INDICATIVE.
      */
     public NormaliserConfig spotRefMaxAgeMillis(long ms) {
         if (ms <= 0) {

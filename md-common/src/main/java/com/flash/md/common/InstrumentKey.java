@@ -10,7 +10,7 @@ package com.flash.md.common;
  *  +-----------------+------+-------------------------+
  * </pre>
  *
- * <p>The value date is the <b>resolved settlement date</b>, never the tenor label (design doc 01 §1.1).
+ * <p>The value date is the <b>resolved settlement date</b>, never the tenor label.
  * yyyymmdd keeps the low bits human readable in a debugger: {@code 0x...01352954} is
  * 20261204 once you mask it.
  */

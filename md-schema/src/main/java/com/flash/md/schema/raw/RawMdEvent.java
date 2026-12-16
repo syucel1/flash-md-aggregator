@@ -13,7 +13,7 @@ import java.util.Arrays;
  * <p>Symbols and tenors stay as the venue sent them, prices and sizes stay as decimal
  * mantissa/exponent pairs. All interpretation (which pair, which value date, what scale, what
  * liquidity type) is the normaliser's job, so re-normalising recorded raw data after a fix gives
- * a different answer without reconnecting to the venue (design doc 02 §2).
+ * a different answer without reconnecting to the venue.
  */
 public final class RawMdEvent implements MdMessage {
 
@@ -81,7 +81,7 @@ public final class RawMdEvent implements MdMessage {
         return 3;
     }
 
-    /** What entry prices are: outright prices, or forward points in pips (design doc 01 §5). */
+    /** What entry prices are: outright prices, or forward points in pips. */
     public static final byte PRICE_OUTRIGHT = 0;
     public static final byte PRICE_POINTS = 1;
 

@@ -16,7 +16,7 @@ import java.util.TreeMap;
  *
  * <p>Gap handling: updates carry a contiguous per-shard sequence. If one is missing the mirror
  * marks itself out of sync and ignores updates until the next snapshot of each instrument
- * (snapshots come every snapshotIntervalMs, design doc 04 §4).
+ * (snapshots come every snapshotIntervalMs).
  */
 public final class AggBookMirror {
 

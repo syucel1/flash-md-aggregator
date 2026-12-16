@@ -9,7 +9,7 @@ import java.util.Arrays;
 /**
  * Book of one source for one instrument, for sweepable (CLOB) feeds. Handles market-by-price
  * (entryId == price, one entry per level) and market-by-order (many entries per level) the same
- * way: entries are kept in a slot table, levels aggregate them (design doc 03 §2).
+ * way: entries are kept in a slot table, levels aggregate them.
  *
  * <p>Venues are sloppy about NEW vs CHANGE, so: NEW on an existing entry acts as CHANGE, CHANGE on
  * a missing entry acts as NEW, DELETE of a missing entry is counted and ignored.

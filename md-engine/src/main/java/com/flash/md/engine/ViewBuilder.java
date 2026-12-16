@@ -11,7 +11,7 @@ import com.flash.md.engine.view.ViewMath;
 import com.flash.md.schema.aggregated.AggViews;
 
 /**
- * Computes an instrument's {@link AggViews} from its source books (design doc 03 §4), under the
+ * Computes an instrument's {@link AggViews} from its source books, under the
  * EFFECTIVE profile: only UP, not halted, not indicative, not off-market sources count.
  *
  * <p>Sweepable sources contribute their price levels; ladder sources their rungs. Sources of the

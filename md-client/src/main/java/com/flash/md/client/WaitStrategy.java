@@ -2,7 +2,7 @@ package com.flash.md.client;
 
 import java.util.concurrent.locks.LockSupport;
 
-/** What the client's own thread does when there was nothing to read (design doc 04 §6.1). */
+/** What the client's own thread does when there was nothing to read. */
 public enum WaitStrategy {
     /** lowest latency, burns a core: production algos on isolated cores */
     BUSY_SPIN {

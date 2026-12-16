@@ -1,7 +1,7 @@
 package com.flash.md.adapter;
 
 /**
- * Implemented once per venue (design doc 02 §3). Runs in its own process, on its own I/O thread.
+ * Implemented once per venue. Runs in its own process, on its own I/O thread.
  *
  * <p>An adapter owns the venue session, subscriptions, protocol decoding, venue sequence/gap
  * detection and snapshot recovery. It writes venue-decoded {@code RawMdEvent}s through

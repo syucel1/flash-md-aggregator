@@ -5,7 +5,7 @@ import com.flash.md.common.Currencies;
 import com.flash.md.common.Dates;
 
 /**
- * Spot and tenor value dates for FX (design doc 02 §5.1).
+ * Spot and tenor value dates for FX.
  *
  * <p>Conventions implemented:
  * <ul>

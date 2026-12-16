@@ -24,13 +24,13 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * {@link MdTransport} on Chronicle Queue (ADR-001).
+ * {@link MdTransport} on Chronicle Queue.
  *
  * <p>One queue directory per stream, plus {@code <stream>.snapidx} for the snapshot index.
  * Positions are Chronicle indices (cycle + sequence), monotonic within a queue.
  *
  * <p>Cross-host: point Chronicle Queue Enterprise replication at the same directories; readers on
- * the replica use this class unchanged (design doc 04 §3). Nothing here is Enterprise specific.
+ * the replica use this class unchanged. Nothing here is Enterprise specific.
  */
 public final class ChronicleTransport implements MdTransport {
 

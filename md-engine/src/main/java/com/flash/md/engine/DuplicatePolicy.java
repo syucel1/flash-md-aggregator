@@ -1,8 +1,8 @@
 package com.flash.md.engine;
 
 /**
- * How liquidity from the same LP reached through several venues counts towards effective size
- * (design doc 03 §6). Raw sizes and every contribution are always shown; only effective changes.
+ * How liquidity from the same LP reached through several venues counts towards effective size.
+ * Raw sizes and every contribution are always shown; only effective changes.
  */
 public enum DuplicatePolicy {
     /** Treat members as independent (anonymous CLOBs, LP unknown). */

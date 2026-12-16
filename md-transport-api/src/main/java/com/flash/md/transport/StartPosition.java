@@ -19,7 +19,7 @@ public sealed interface StartPosition
     /**
      * From the start of the most recent snapshot cycle recorded in the stream's
      * {@link SnapshotIndex}; falls back to {@link Earliest} if there is none yet. This is how GUI
-     * gateways and md-client bootstrap without a request/response path (design doc 04 §4).
+     * gateways and md-client bootstrap without a request/response path.
      */
     record AtLatestSnapshot() implements StartPosition {
     }

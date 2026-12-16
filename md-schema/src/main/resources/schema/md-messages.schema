@@ -1,6 +1,6 @@
 # Flash MD message schema
 #
-# This file is the written contract for the md.* streams (design doc 04 §4). The Java classes
+# This file is the written contract for the md.* streams. The Java classes
 # in md-schema are hand written against it for now; SBE codecs will be generated from it when
 # we move to Aeron. Rules:
 #   - little endian, every body starts with a 1 byte schema version

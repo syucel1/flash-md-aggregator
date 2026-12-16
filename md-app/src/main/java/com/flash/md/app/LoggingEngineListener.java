@@ -8,7 +8,7 @@ import com.flash.md.engine.EngineListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Engine ops events to the log until the alerting pipeline exists (TRNGMD-104). */
+/** Engine ops events to the log. */
 final class LoggingEngineListener implements EngineListener {
 
     private static final Logger LOG = LoggerFactory.getLogger("md.engine.ops");

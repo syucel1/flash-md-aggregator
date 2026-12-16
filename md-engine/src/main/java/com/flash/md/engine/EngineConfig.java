@@ -104,7 +104,7 @@ public final class EngineConfig {
         return listener;
     }
 
-    /** Policy for LP groups without an explicit one (design doc 03 §6: MAX). */
+    /** Policy for LP groups without an explicit one (MAX). */
     public EngineConfig defaultDuplicatePolicy(DuplicatePolicy p) {
         this.defaultDuplicatePolicy = p;
         return this;

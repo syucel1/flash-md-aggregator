@@ -7,7 +7,7 @@ import com.flash.md.common.calendar.Tenor;
 import com.flash.md.common.calendar.TenorCodes;
 
 /**
- * Which books a client wants, in trader terms. Books are keyed by value date (design doc 01 §3);
+ * Which books a client wants, in trader terms. Books are keyed by value date;
  * selectors say "EURUSD 1M" and the client resolves that to today's date - and to tomorrow's
  * after the 17:00 New York roll, without the strategy noticing.
  */

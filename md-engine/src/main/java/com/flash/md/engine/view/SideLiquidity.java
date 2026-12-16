@@ -6,8 +6,7 @@ import com.flash.md.common.Side;
 import java.util.Arrays;
 
 /**
- * Eligible liquidity on one side of one instrument, in the two shapes the views care about
- * (design doc 03 §4):
+ * Eligible liquidity on one side of one instrument, in the two shapes the views care about:
  * <ul>
  *   <li>sweepable chunks: (source, price, qty), divisible, sorted best price first</li>
  *   <li>full amount candidates: one per <em>ticket</em> - a source, or an LP group whose members

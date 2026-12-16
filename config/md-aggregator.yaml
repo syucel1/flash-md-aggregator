@@ -2,13 +2,13 @@
 # Venue and source ids are persisted in the queues: never renumber, only add.
 
 queues: ./queues
-calendars: classpath        # or a directory of <CCY>.txt holiday files (design OQ-6)
+calendars: classpath        # or a directory of <CCY>.txt holiday files
 idle: backoff               # busy | yield | backoff
 statsIntervalMs: 10000
 
 venues:
   - id: 99
-    name: SIM               # in-house simulator, used by `md-app devstack` and integration tests
+    name: SIM               # venue simulator, used by `md-app devstack` and integration tests
     symbolFormat: SLASH
     subscribe: [EURUSD, GBPUSD, USDJPY]
     connection:             # for `md-app adapter --venue SIM` against a separately started SimVenueMain
@@ -27,7 +27,7 @@ venues:
     name: CLOB              # CLOB venue, sweepable CLOB
     symbolFormat: SLASH
     subscribe: [EURUSD, GBPUSD, USDJPY]
-    connection:             # conformance environment; prod values come from the deployment overlay
+    connection:             # local example values
       host: localhost
       port: 4501
       senderCompId: FLASHMD
@@ -62,11 +62,11 @@ engine:
   snapshotIntervalMs: 1000
   crossAlertMs: 500
   outrightRoll: CLEAR        # empty outright books at the 17:00 NY roll; EXPIRED_ONLY keeps future dates
-  views:                     # price-for-size views per size band (doc 03 section 4); no bands = no views
+  views:                     # price-for-size views per size band; no bands = no views
     bands:
       default: 1m, 5m, 10m
       EURUSD: 1m, 2m, 5m, 10m, 25m
-    allocations: false       # combined view allocations too (OQ-12)
+    allocations: false       # combined view allocations too
   ranking: firm, priority, fresh, size
   duplicates:
     default: MAX
@@ -91,7 +91,7 @@ gateway:
   authTimeoutSeconds: 10
   forwardTenors: SN,1W,2W,1M,2M,3M,6M,1Y   # rows of the forwards grid in the trader view
 
-replication:                 # md-app replicate --role source | sink (OQ-3: until Chronicle Enterprise)
+replication:                 # md-app replicate --role source | sink
   source:
     port: 9600
     streams: [md.normalised, md.aggregated.s0]

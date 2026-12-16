@@ -21,7 +21,7 @@ import java.util.TreeMap;
 
 /**
  * Which books exist per pair, in the terms the UI asks in: "EURUSD spot", "EURUSD 1M". Books are
- * keyed by value date (design doc 01 §3); the index resolves tenors to today's dates with the
+ * keyed by value date; the index resolves tenors to today's dates with the
  * same calendars as the normaliser, and labels outright books with their tenor for the grid.
  *
  * <p>The trade date follows message time (tsAgg) so a gateway replaying yesterday labels like

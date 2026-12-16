@@ -1,4 +1,4 @@
 /**
- * Turns venue-decoded raw events into canonical md.normalised events (see design doc 02).
+ * Turns venue-decoded raw events into canonical md.normalised events.
  */
 package com.flash.md.normaliser;

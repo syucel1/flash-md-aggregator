@@ -3,7 +3,7 @@ package com.flash.md.schema;
 /** Bit flags in {@link Header#flags()}. */
 public final class EventFlags {
 
-    /** Last event produced from one venue message; the engine recomputes views after it (doc 03 §8). */
+    /** Last event produced from one venue message; the engine recomputes views after it. */
     public static final int LAST_IN_BATCH = 1;
     /** Part of a multi-message snapshot. */
     public static final int SNAPSHOT_PART = 1 << 1;

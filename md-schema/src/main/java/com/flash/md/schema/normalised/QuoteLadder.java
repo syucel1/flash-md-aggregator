@@ -8,9 +8,9 @@ import com.flash.md.schema.io.BinaryOut;
 
 /**
  * Complete replacement of one LP's streamed ladder for an instrument (typical bank / multi-bank
- * platform stream). Never merged incrementally, see design doc 02 §4.2.
+ * platform stream). Never merged incrementally.
  *
- * <p>v2 adds the forward attributes of design doc 01 §5: rung prices are always outrights, and
+ * <p>v2 adds the forward attributes: rung prices are always outrights, and
  * {@code tenorCode}, {@code spotRef} and the top rung's points travel alongside for display and
  * for the forward curve. All of them are optional ({@link Prices#NULL} / empty) for spot.
  */

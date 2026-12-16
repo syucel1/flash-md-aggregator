@@ -7,7 +7,7 @@ import com.flash.md.schema.io.BinaryOut;
 /**
  * Liveness per adapter, and the engine's only notion of "now": timers (staleness, snapshot
  * cadence) are driven by header.tsNorm of heartbeats and events, never by the wall clock,
- * which is what keeps replays deterministic (design doc 01 §6).
+ * which is what keeps replays deterministic.
  */
 public final class Heartbeat extends NormalisedEvent {
 

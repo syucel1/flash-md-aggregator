@@ -26,7 +26,7 @@ import java.util.Map;
  *   <li>35=X incremental refresh: one raw event per symbol run, LAST_IN_BATCH on the last</li>
  *   <li>35=f SecurityStatus: halts / resumes</li>
  *   <li>RptSeq (83) gap detection per symbol: GAP_DETECTED, drop incrementals, request a snapshot,
- *       RECOVERED on the next W (design doc 02 §4.1)</li>
+ *       RECOVERED on the next W</li>
  *   <li>MBO feeds: MDEntryID (278) becomes the entry id (62 bit hash of the venue's id string)</li>
  * </ul>
  */

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Ranking from an ordered list of criteria, configured as text (design doc 03 §5, OQ-4):
+ * Ranking from an ordered list of criteria, configured as text:
  *
  * <pre>
  *   ranking: firm, priority, fresh, size     # = DefaultRanking

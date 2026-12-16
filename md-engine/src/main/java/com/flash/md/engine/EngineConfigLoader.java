@@ -24,11 +24,11 @@ import java.util.Set;
  *   snapshotIntervalMs: 1000
  *   crossAlertMs: 500
  *   outrightRoll: CLEAR         # or EXPIRED_ONLY, see OutrightRoll
- *   views:                      # price-for-size views (doc 03 §4); no bands = no views
+ *   views:                      # price-for-size views; no bands = no views
  *     bands:
  *       default: 1m, 5m, 10m
  *       EURUSD: 1m, 2m, 5m, 10m, 25m, 50m
- *     allocations: false        # also publish the combined view's allocation (OQ-12)
+ *     allocations: false        # also publish the combined view's allocation
  *   ranking: firm, priority, fresh, size
  *   duplicates:
  *     default: MAX

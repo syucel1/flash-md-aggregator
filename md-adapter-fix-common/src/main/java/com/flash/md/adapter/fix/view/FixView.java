@@ -5,8 +5,7 @@ package com.flash.md.adapter.fix.view;
  *
  * <p>Venue decoding is written against this rather than QuickFIX/J's {@code Message} so it can be
  * unit tested with plain tag=value text ({@link TagValueMessage}) and so the decoders don't care
- * which FIX engine sits underneath (QuickFIX/J today, maybe Chronicle FIX / Artio later, see
- * design doc 00 §8). {@link QfjFixView} adapts QuickFIX/J messages.
+ * which FIX engine sits underneath (QuickFIX/J today, maybe Artio later). {@link QfjFixView} adapts QuickFIX/J messages.
  */
 public interface FixView {
 

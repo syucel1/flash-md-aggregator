@@ -26,8 +26,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
 
 /**
- * Serves md.* streams of this host to replication sinks on other hosts (design doc 04 §3: host C
- * keeps replicas of md.normalised and md.aggregated.*). One thread per connected sink stream: it
+ * Serves md.* streams of this host to replication sinks on other hosts (for example
+ * replicas of md.normalised and md.aggregated.* on an algo host). One thread per connected sink stream: it
  * tails the local stream from where the sink says it is and writes frames; when nothing is new it
  * sends heartbeats so the sink can tell "quiet" from "dead".
  *

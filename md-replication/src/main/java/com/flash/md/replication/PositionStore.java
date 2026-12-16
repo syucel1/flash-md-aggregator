@@ -17,7 +17,7 @@ import java.nio.file.StandardCopyOption;
  * replica therefore see sequence numbers they've already seen, which md-client / the gateway
  * treat as a gap and resync from the next snapshot. Exactly-once needs the position inside the
  * replica stream itself; that's what Chronicle Enterprise / Aeron Archive replication give us
- * later (OQ-3).
+ * later.
  */
 public interface PositionStore {
 

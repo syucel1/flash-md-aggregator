@@ -3,7 +3,7 @@ package com.flash.md.engine.book;
 import com.flash.md.common.Side;
 
 /**
- * What the aggregation layer needs from a source book, whatever kind it is (design doc 03 §2).
+ * What the aggregation layer needs from a source book, whatever kind it is.
  * Levels are distinct prices, best first.
  */
 public interface BookView {

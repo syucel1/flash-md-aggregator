@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * Runs an engine shard over an md.normalised stream in event-time mode (no wall clock) into an
  * in-memory output, and fingerprints the result. Same input must give the same fingerprint on
- * every machine and every run (ADR-002).
+ * every machine and every run.
  */
 public final class ReplayRunner {
 

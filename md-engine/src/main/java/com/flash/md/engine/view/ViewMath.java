@@ -7,7 +7,7 @@ import java.math.RoundingMode;
 import java.util.Arrays;
 
 /**
- * The three price-for-size views of design doc 03 §4 over a {@link SideLiquidity}. Static and
+ * The three price-for-size views over a {@link SideLiquidity}. Static and
  * allocation free; results go into caller-owned holders.
  *
  * <p>Side semantics: on the bid side the trader is selling, on the ask side buying. VWAPs are
@@ -137,7 +137,7 @@ public final class ViewMath {
     // ------------------------------------------------------------------ combined
 
     /**
-     * Greedy marginal cost (doc 03 §4.1): repeatedly take the best priced step - the next sweepable
+     * Greedy marginal cost: repeatedly take the best priced step - the next sweepable
      * chunk, or the next larger rung of an FA candidate (which replaces that candidate's previous
      * ticket, one ticket per candidate) - until filled. Sweepable wins price ties: it's divisible
      * and doesn't carry last look.

@@ -1,6 +1,5 @@
 rootProject.name = "flash-md-aggregator"
 
-// Phase 0 (TRNGMD-101), phase 1 (TRNGMD-102) and phase 2 (TRNGMD-103) modules. Later phases add md-ops ...
 include(
     "md-common",
     "md-schema",

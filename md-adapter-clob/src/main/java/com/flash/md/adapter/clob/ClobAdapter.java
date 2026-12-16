@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *   <li>A silence watchdog re-requests books that stopped ticking</li>
  * </ul>
  * Tag numbers and values used for the dialect are the FIX 4.4 standard ones; anything venue
- * specific is still to be confirmed in certification (design OQ-8).
+ * specific is configurable rather than hard-coded.
  */
 public final class ClobAdapter extends PacedFixMdAdapter {
 

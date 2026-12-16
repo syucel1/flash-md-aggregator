@@ -37,7 +37,7 @@ public final class MarketDataRequests {
     /**
      * Streamed forward for one tenor: as {@link #subscribe} plus SettlType (63) in the symbol group,
      * FIX 4.4 tenor form ("M1", "W1", "C" for SN). Not in the 4.4 group definition, but where FX
-     * venues expect it; venue dialects move it if theirs differs (OQ-8).
+     * venues expect it; venue dialects move it if theirs differs.
      */
     public static MarketDataRequest subscribeForward(String reqId, String symbol, String settlType, int depth) {
         MarketDataRequest req = new MarketDataRequest(new MDReqID(reqId), new SubscriptionRequestType(SUBSCRIBE), new MarketDepth(depth));

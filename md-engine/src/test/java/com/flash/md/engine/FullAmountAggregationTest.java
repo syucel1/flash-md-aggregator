@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Full amount ladders and duplicate LPs, built around the worked example in design doc 03 §9:
+ * Full amount ladders and duplicate LPs, built around the worked example:
  * EUR/USD offers from two CLOBs plus BankA streaming through MDP and directly.
  */
 class FullAmountAggregationTest {
@@ -40,7 +40,7 @@ class FullAmountAggregationTest {
                 .add(new SourceInfo(BANKA_DIRECT, "BankA", BANKA_LP, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000));
     }
 
-    /** The doc 03 §9 market, offers only; returns the aggregated ask side as finally published. */
+    /** The worked example market, offers only; returns the aggregated ask side as finally published. */
     private static AggSide workedExample(EngineConfig config) {
         EngineFixture f = new EngineFixture(config, registry());
         f.snapshot(CLOB, SPOT, NONE, new long[][] {{1_053_150, 2_000_000}, {1_053_160, 3_000_000}});

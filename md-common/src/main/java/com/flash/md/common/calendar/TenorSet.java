@@ -17,7 +17,7 @@ public final class TenorSet {
     // must come before DEFAULT: static initialisers run top to bottom
     private static final Comparator<Tenor> BY_LENGTH = Comparator.comparingInt(TenorSet::approxDays);
 
-    /** OQ-7 proposal, until the desk says otherwise. */
+    /** Default tenor set. */
     public static final TenorSet DEFAULT = parse("SN,1W,2W,1M,2M,3M,6M,1Y");
 
     private final List<Tenor> tenors;

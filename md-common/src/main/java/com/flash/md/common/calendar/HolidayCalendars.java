@@ -22,7 +22,7 @@ import java.util.List;
  * <p>File format (one file per currency, {@code <CCY>.txt}): one date per line, yyyy-mm-dd or
  * yyyymmdd, '#' starts a comment. An optional {@code weekend=FRI,SAT} line changes the weekend.
  *
- * <p>The holiday source is still open (OQ-6). Until then {@code /calendars/*.txt} on the
+ * <p>The holiday source is still open. Until then {@code /calendars/*.txt} on the
  * classpath ships sample data for the main currencies; anything not configured falls back to
  * weekends only and shows up in {@link #missing()}.
  */

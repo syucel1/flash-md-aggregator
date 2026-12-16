@@ -1,7 +1,7 @@
 package com.flash.md.common;
 
 /**
- * How liquidity can be consumed. Drives additivity in the engine (design doc 01 §3.1).
+ * How liquidity can be consumed. Drives additivity in the engine.
  */
 public enum LiquidityType {
     /** CLOB style: can hit several levels/orders at once, sizes add up. */

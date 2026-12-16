@@ -8,8 +8,8 @@ import com.flash.md.schema.io.BinaryOut;
 import java.util.Arrays;
 
 /**
- * One side of an aggregated book on the wire: levels, each with its per-source composition
- * (design doc 01 §7 / 03 §3.1). Contributions are stored flat; level i owns
+ * One side of an aggregated book on the wire: levels, each with its per-source composition.
+ * Contributions are stored flat; level i owns
  * {@code [contribStart(i), contribStart(i) + contribCount(i))}.
  *
  * <p>In an {@link AggBookUpdate} a level with rawQty == 0 means "level removed".

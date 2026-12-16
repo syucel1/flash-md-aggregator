@@ -11,7 +11,7 @@ import com.flash.md.schema.io.BinaryOut;
  * Never keep a reference to a received message, copy what you need.
  *
  * <p>Wire layout of every message body starts with a one byte schema version. Fields are only
- * ever appended (design doc 04 §4); readers stop at the fields they know and skip the rest.
+ * ever appended; readers stop at the fields they know and skip the rest.
  */
 public interface MdMessage {
 

@@ -9,7 +9,7 @@ import java.math.RoundingMode;
 
 /**
  * Forward point conventions. Inside the platform points are a price difference in the pair's
- * own scaled long (outright = spot + points, same scale: design doc 01 §2). Humans and venues talk
+ * own scaled long (outright = spot + points, same scale). Humans and venues talk
  * in pips: EURUSD 1M "+12.35" means +0.001235. This class converts between the two.
  *
  * <p>A pip is 10^-4 of the quote currency, 10^-2 for JPY / HUF / KRW quoted pairs. Points are

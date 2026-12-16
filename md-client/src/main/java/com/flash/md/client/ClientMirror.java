@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 import java.util.function.LongPredicate;
 
 /**
- * Books of every instrument the client follows, plus gap handling per shard (design doc 04 §6.1):
+ * Books of every instrument the client follows, plus gap handling per shard:
  * a missing shardSeq puts every book of <em>that</em> shard out of sync - updates are ignored -
  * until its next snapshot, at which point the book is resynced and the caller told about it.
  *

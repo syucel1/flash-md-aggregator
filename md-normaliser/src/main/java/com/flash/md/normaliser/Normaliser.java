@@ -42,7 +42,7 @@ import org.slf4j.LoggerFactory;
 import java.math.RoundingMode;
 
 /**
- * raw.&lt;venue&gt; -&gt; md.normalised (design doc 02 §5). Single threaded: one instance is fed
+ * raw.&lt;venue&gt; -&gt; md.normalised. Single threaded: one instance is fed
  * by tailers on all raw streams from one thread, which gives md.normalised its total order.
  *
  * <p>Stages per raw event: adapterSeq check, source resolution, symbol + value date resolution
@@ -344,7 +344,7 @@ public final class Normaliser {
      * A streamed ladder: each entry is one rung (side, size, price). Published as one QuoteLadder,
      * rungs sorted by size; an empty ladder means the LP pulled its prices.
      *
-     * <p>Forwards (design doc 01 §5): rung prices always leave here as outrights. Venues that quote
+     * <p>Forwards: rung prices always leave here as outrights. Venues that quote
      * points only get them added to <em>their own</em> spot - the spotRef on the event if they sent
      * one, otherwise the last spot they showed us; no spot at all and the ladder is dropped, an old
      * one and the ladder goes out INDICATIVE. Tenor code, spotRef and top-rung points ride along.

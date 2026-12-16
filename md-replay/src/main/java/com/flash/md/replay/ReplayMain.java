@@ -20,7 +20,7 @@ import java.util.List;
  * </pre>
  *
  * Source config comes from the synthetic feed for now; the YAML config loader lands with the
- * real venues (TRNGMD-102).
+ * real venues.
  */
 public final class ReplayMain {
 

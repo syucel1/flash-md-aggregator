@@ -4,7 +4,7 @@ import com.flash.md.common.Side;
 import com.flash.md.schema.normalised.LadderRungs;
 
 /**
- * One LP's streamed full amount ladder for one instrument (design doc 03 §2). Replaced
+ * One LP's streamed full amount ladder for one instrument. Replaced
  * wholesale by every QuoteLadder, never merged.
  *
  * <p>A rung (size S, price P) means "I'll deal up to S in one ticket at P". Rungs are not

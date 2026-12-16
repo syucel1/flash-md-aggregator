@@ -1,6 +1,6 @@
 package com.flash.md.common;
 
-/** Health of a market data source (venue or LP stream behind a venue). See design doc 02 §7. */
+/** Health of a market data source (venue or LP stream behind a venue). */
 public enum SourceState {
     UNKNOWN(0),
     UP(1),

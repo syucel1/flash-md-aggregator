@@ -20,7 +20,7 @@ import java.util.Map;
  *
  * <p>Implied from the aggregated market, so points from different venues mix here - which is what
  * a quant wants for a curve, and exactly what the normaliser must not do when building a single
- * venue's outrights (design doc 01 §5).
+ * venue's outrights.
  */
 final class ForwardCurves {
 

@@ -1,4 +1,4 @@
-// Size bands: the engine's price-for-size views (doc 03 §4) turned into table rows. Three ways to
+// Size bands: the engine's price-for-size views turned into table rows. Three ways to
 // read a band, picked per panel:
 //   sweep     - walk the sweepable book, VWAP of what fills
 //   fa        - best single LP that does the whole amount on one ticket (and the runner up)

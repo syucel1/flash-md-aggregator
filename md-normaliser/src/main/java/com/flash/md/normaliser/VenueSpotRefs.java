@@ -5,7 +5,7 @@ import com.flash.md.common.collections.Long2ObjectHashMap;
 
 /**
  * Last spot bid / ask each venue showed us per pair, so a forward quoted in points only can be
- * turned into an outright with <em>that venue's own</em> spot (design doc 01 §5: never another
+ * turned into an outright with <em>that venue's own</em> spot (never another
  * venue's, the points were priced against this one's). Fed from the venue's spot snapshots and spot
  * ladders; cleared at the trade date roll, when spot itself moves to a new date.
  *

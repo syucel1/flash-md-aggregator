@@ -21,7 +21,7 @@ import java.time.ZoneOffset;
 /**
  * FIX 4.4 request-for-stream builders: QuoteRequest (35=R) to start a stream, QuoteCancel (35=Z)
  * to stop it. Two-way (no Side), one amount per request, tenor as SettlType. Venue dialects
- * post-process (currency, account, custom stream tags) - see design doc 02 §4.3 and OQ-8.
+ * post-process (currency, account, custom stream tags).
  */
 public final class QuoteRequests {
 

@@ -12,7 +12,7 @@ import com.flash.md.schema.aggregated.AggSide;
 import java.util.Arrays;
 
 /**
- * Aggregated level book for one instrument (design doc 03 §3).
+ * Aggregated level book for one instrument.
  *
  * <p>Builds the top {@code maxDepth} levels with a k-way merge over the source books on every
  * flush and diffs against what was published last time. Each source contributes the increment of
@@ -21,7 +21,7 @@ import java.util.Arrays;
  * (same bank on several venues) are then collapsed per {@link DuplicatePolicy}.
  *
  * <p>With a handful of sources and 20 levels the rebuild is a few hundred comparisons. Incremental
- * maintenance (doc 03 §3.2) stays on the list for when the latency numbers ask for it.
+ * maintenance stays on the list for when the latency numbers ask for it.
  */
 final class AggregatedBook {
 
@@ -137,7 +137,7 @@ final class AggregatedBook {
     }
 
     /**
-     * Duplicate-LP groups (doc 03 §6): sources sharing a non-zero lpId whose policy isn't SUM.
+     * Duplicate-LP groups: sources sharing a non-zero lpId whose policy isn't SUM.
      * group[s] = index of the group's first member, or -1 if the source counts on its own.
      */
     private void assignGroups(EngineConfig config) {

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Design doc 03 §9 worked example (EUR/USD offers), scale 6. */
+/** Worked example (EUR/USD offers), scale 6. */
 class ViewMathTest {
 
     private static final int CLOB = 1 << 16;

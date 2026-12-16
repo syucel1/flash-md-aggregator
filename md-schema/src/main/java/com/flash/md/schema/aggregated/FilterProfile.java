@@ -3,7 +3,7 @@ package com.flash.md.schema.aggregated;
 import com.flash.md.common.LiquidityAttrs;
 
 /**
- * How a consumer wants to read an aggregated book (design doc 03 §7). The engine publishes one
+ * How a consumer wants to read an aggregated book. The engine publishes one
  * book with everything needed for all profiles (raw + effective per level, attrs and effective per
  * contribution), consumers pick:
  * <ul>

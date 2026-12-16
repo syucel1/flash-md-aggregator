@@ -1,10 +1,10 @@
 # flash-md-aggregator
 
-Market data aggregator for the Flash electronic FX trading platform.
+A market data aggregator for FX spot and forwards.
 
 ## What it does
 
-A bank's FX desk doesn't get prices from one place. Banks, matching venues and multi-dealer
+In FX there is no single place that has the price. Banks, matching venues and multi-dealer
 platforms each stream their own prices for every currency pair, each in their own FIX dialect,
 with their own sizes, value date conventions and quirks. A trader or a pricing algo looking at
 EUR/USD wants one answer to "what is the market right now, and who is showing it?"
@@ -48,8 +48,6 @@ replayed or moved to another host without the others noticing. Diagram source:
 [`docs/diagrams/01-architecture.dot`](docs/diagrams/01-architecture.dot)
 (`dot -Tpng -Gdpi=150 01-architecture.dot -o 01-architecture.png`).
 
-**Design:** [docs](docs/README.md), starting with the [overview](docs/design/00-overview.md)
-
 ## Building
 
 Requires JDK 21. The Gradle wrapper fetches everything else.
@@ -79,7 +77,7 @@ Chronicle Queue needs a few `--add-opens/--add-exports` flags on Java 17+. They 
 | `md-replay` | replay tooling, golden tests |
 | `md-gateway` | browser gateway: WebSocket + static UI, JWT entitlements, conflation |
 | `md-client` | library for algos / quant models: local book mirror, views, implied forward curves, resync, conflation |
-| `md-replication` | cross-host replication of md.* streams over TCP (resume, snapshot marks), until OQ-3 is decided |
+| `md-replication` | cross-host replication of md.* streams over TCP (resume, snapshot marks) |
 | `md-app` | process entry points: `normaliser`, `engine`, `adapter`, `gateway`, `devstack` |
 | `ui/` | trader view (TypeScript, no framework), served by md-gateway |
 | `md-test-support` | shared test helpers (allocation gate etc.) |
@@ -96,7 +94,7 @@ md-app/build/install/md-app/bin/md-app devstack --config config/md-aggregator.ya
 # trader view: http://localhost:8080/
 ```
 
-Or one process per component, as deployed (same jar, different command):
+Or one process per component (same jar, different command):
 
 ```bash
 md-app normaliser --config config/md-aggregator.yaml
@@ -137,4 +135,3 @@ The golden replay pins the engine's output for a fixed input with a SHA-256
 (`md-replay/src/test/resources/golden`). If you change engine behaviour on purpose, regenerate it
 with the replay command above and say why in the commit message.
 
-Branches follow `feature/TRNGMD-<n>_<Summary>`; see the roadmap in design doc 05 §9.1.

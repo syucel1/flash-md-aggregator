@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Market data for algos and quant models (design doc 04 §6.1):
+ * Market data for algos and quant models:
  * <pre>
  *   MdClient client = MdClient.builder()
  *       .transport(transport)

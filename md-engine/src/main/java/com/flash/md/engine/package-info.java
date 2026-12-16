@@ -1,4 +1,4 @@
 /**
- * Aggregation engine: per-source books, aggregated level books and views (see design doc 03).
+ * Aggregation engine: per-source books, aggregated level books and views.
  */
 package com.flash.md.engine;

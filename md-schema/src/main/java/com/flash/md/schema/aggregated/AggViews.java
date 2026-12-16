@@ -9,7 +9,7 @@ import com.flash.md.schema.io.BinaryOut;
 import java.util.Arrays;
 
 /**
- * Price-for-size views of one instrument (design doc 03 §4), per configured size band:
+ * Price-for-size views of one instrument, per configured size band:
  * <ul>
  *   <li><b>sweep</b>: VWAP / worst price / fillable qty walking sweepable liquidity</li>
  *   <li><b>fa</b>: best and second best single full amount source with a rung of at least the band</li>

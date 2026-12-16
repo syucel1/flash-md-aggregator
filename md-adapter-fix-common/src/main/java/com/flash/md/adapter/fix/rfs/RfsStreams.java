@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Lifecycle of request-for-stream subscriptions (design doc 02 §4.3): which streams we want, which
+ * Lifecycle of request-for-stream subscriptions: which streams we want, which
  * request id each one currently runs under, and when something has to be (re)sent:
  * <ul>
  *   <li>new desired stream -&gt; request</li>

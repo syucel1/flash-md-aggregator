@@ -13,7 +13,7 @@ import com.flash.md.schema.io.BinaryOut;
  */
 public abstract class AggBook implements MdMessage {
 
-    /** Best bid >= best ask across sources; published as information, never "fixed" (doc 03 §7). */
+    /** Best bid >= best ask across sources; published as information, never "fixed". */
     public static final int FLAG_CROSSED = 1;
     public static final int FLAG_LOCKED = 1 << 1;
     /** Published because a source changed state rather than because of a price update. */

@@ -1,7 +1,7 @@
 package com.flash.md.engine.ranking;
 
 /**
- * Orders contributions inside one aggregated price level (design doc 03 §5). Cross-venue time
+ * Orders contributions inside one aggregated price level. Cross-venue time
  * priority isn't meaningful, so this is a policy, not FIFO. Must be deterministic and allocation free.
  */
 public interface RankingPolicy {

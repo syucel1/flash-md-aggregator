@@ -5,7 +5,7 @@ import com.flash.md.schema.io.BinaryIn;
 import com.flash.md.schema.io.BinaryOut;
 
 /**
- * Common header of every md.normalised event (design doc 01 §4.1).
+ * Common header of every md.normalised event.
  *
  * <p>Three timestamps travel with every event: venue time (if the venue sends one), our receive
  * time in the adapter, and the time the normaliser published it. Staleness is always measured

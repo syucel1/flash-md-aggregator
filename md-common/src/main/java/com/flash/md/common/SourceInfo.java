@@ -9,7 +9,7 @@ package com.flash.md.common;
  * @param lpId         global LP id (same bank on two venues = same lpId), 0 if unknown/anonymous
  * @param liquidityType default liquidity type of this source
  * @param firmness     default firmness
- * @param priority     ranking priority, higher is preferred (design doc 03 §5)
+ * @param priority     ranking priority, higher is preferred
  * @param staleAfterMs no update for this long =&gt; STALE
  */
 public record SourceInfo(int sourceId, String name, int lpId, LiquidityType liquidityType, Firmness firmness,

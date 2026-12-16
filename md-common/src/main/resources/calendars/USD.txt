@@ -1,5 +1,5 @@
 # USD settlement holidays (Federal Reserve). SAMPLE DATA for 2026-2027.
-# The holiday source for production is still open (design OQ-6) - replace with vendor data.
+# Sample holidays for tests and local runs.
 # Fed rule: a holiday on Saturday is NOT observed on the Friday; on Sunday it moves to Monday.
 2026-01-01  # New Year
 2026-01-19  # Martin Luther King Jr.

@@ -8,9 +8,8 @@ import java.util.Map;
 
 /**
  * CLOB venue dialect switches, read from the venue's {@code adapter:} block (pacing and
- * credentials are read by the common PacedFixMdAdapter). Everything has a
- * default that matches the conformance environment; the venue specific tags (and which of these
- * switches production actually needs) get confirmed during certification - design OQ-8.
+ * credentials are read by the common PacedFixMdAdapter). Everything has a sensible default, so
+ * a venue only needs the switches where it differs from plain FIX 4.4.
  *
  * <pre>
  *   adapter:

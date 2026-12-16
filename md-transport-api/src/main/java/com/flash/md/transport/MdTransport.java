@@ -3,7 +3,7 @@ package com.flash.md.transport;
 /**
  * Persisted, indexed publish/subscribe of {@link com.flash.md.schema.MdMessage}s by stream name.
  *
- * <p>Everything outside the transport modules depends on this interface only (ADR-001). Phase 1
+ * <p>Everything outside the transport modules depends on this interface only. Current
  * implementation: Chronicle Queue. Target: Aeron + Aeron Archive. The semantics every
  * implementation must provide are pinned down by {@code TransportContract} in md-test-support:
  * <ul>
@@ -13,7 +13,7 @@ package com.flash.md.transport;
  *   <li>a stream's snapshot index records positions a late joiner can start from</li>
  * </ul>
  *
- * <p>The design doc sketches a MethodWriter-style typed proxy API. We went with
+ * <p>An earlier sketch had a MethodWriter-style typed proxy API. We went with
  * {@code publish(MdMessage)} instead: same zero-allocation behaviour, and the schema module stays
  * free of transport annotations.
  */

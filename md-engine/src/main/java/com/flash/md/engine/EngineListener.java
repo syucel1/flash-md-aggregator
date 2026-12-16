@@ -3,7 +3,7 @@ package com.flash.md.engine;
 import com.flash.md.common.SourceState;
 
 /**
- * Operational events from a shard, for logging / alerting (design doc 05 §6). Called on the shard
+ * Operational events from a shard, for logging / alerting. Called on the shard
  * thread: implementations must be quick and must not block. Default methods do nothing.
  */
 public interface EngineListener {

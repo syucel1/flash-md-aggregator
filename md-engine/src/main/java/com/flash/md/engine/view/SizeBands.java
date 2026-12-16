@@ -7,7 +7,7 @@ import com.flash.md.schema.aggregated.AggViews;
 import java.util.Arrays;
 
 /**
- * Size bands per pair for the price-for-size views (doc 03 §4, OQ-11). A pair without bands gets
+ * Size bands per pair for the price-for-size views. A pair without bands gets
  * no views at all, which is also the default: views cost CPU per changed book and nobody should
  * pay for bands they didn't ask for.
  */
@@ -32,7 +32,7 @@ public final class SizeBands {
         return this;
     }
 
-    /** Also publish the combined view's allocations (OQ-12: size vs usefulness). */
+    /** Also publish the combined view's allocations. */
     public SizeBands allocations(boolean on) {
         allocations = on;
         return this;

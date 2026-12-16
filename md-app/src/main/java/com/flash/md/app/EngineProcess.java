@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * md.normalised -&gt; md.aggregated.sN for one shard. On start it replays md.normalised from the
- * beginning of the current queue cycle to rebuild its books (design doc 05 NFR-5), then follows live.
+ * beginning of the current queue cycle to rebuild its books, then follows live.
  */
 final class EngineProcess {
 

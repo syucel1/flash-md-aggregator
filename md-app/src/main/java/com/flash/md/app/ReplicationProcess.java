@@ -16,7 +16,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Cross-host replication of md.* queues (design doc 04 §3, OQ-3):
+ * Cross-host replication of md.* queues:
  * <pre>
  *   md-app replicate --config config/md-aggregator.yaml --role source   # on the primary
  *   md-app replicate --config config/md-aggregator.yaml --role sink     # on the replica / algo host

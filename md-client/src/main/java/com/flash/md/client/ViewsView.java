@@ -4,7 +4,7 @@ import com.flash.md.common.Side;
 import com.flash.md.schema.aggregated.AggViews;
 
 /**
- * Price-for-size views of one instrument (design doc 03 §4) as the client last received them.
+ * Price-for-size views of one instrument as the client last received them.
  * Flyweight like {@link AggBookView}: valid during the callback.
  */
 public final class ViewsView {

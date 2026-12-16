@@ -33,7 +33,7 @@ import com.flash.md.transport.SnapshotIndex;
 import java.util.Arrays;
 
 /**
- * One engine shard (design doc 03 §1): owns every instrument of its currency pairs, single
+ * One engine shard: owns every instrument of its currency pairs, single
  * threaded, deterministic. Input md.normalised, output md.aggregated.s&lt;shardId&gt;.
  *
  * <p>Determinism rules: no wall clock reads except (optionally) for tsAgg, time only advances
@@ -63,7 +63,7 @@ public final class EngineShard {
     private long[] keyScratch = new long[256];
 
     private final AggBookUpdate update = new AggBookUpdate();
-    // price-for-size views (doc 03 §4): last published per instrument, publish only changes
+    // price-for-size views: last published per instrument, publish only changes
     private final ViewBuilder viewBuilder;
     private final AggViews viewScratch = new AggViews();
     private final Long2ObjectHashMap<AggViews> lastViews = new Long2ObjectHashMap<>(64);
