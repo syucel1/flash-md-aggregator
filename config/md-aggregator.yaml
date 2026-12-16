@@ -51,54 +51,6 @@ venues:
         priority: 10
         staleAfterMs: 2000
 
-  - id: 2
-    name: MDP              # multi-bank platform, one source per LP stream
-    symbolFormat: SLASH
-    subscribe: [EURUSD, GBPUSD, USDJPY]
-    forwards:                 # pairs x tenors streamed as forwards (default tenors: SN,1W,2W,1M,2M,3M,6M,1Y)
-      pairs: [EURUSD, GBPUSD]
-      tenors: SN, 1W, 1M, 3M
-    connection:
-      host: localhost
-      port: 7000
-      senderCompId: FLASHMD
-      targetCompId: MDP
-      heartbeatSeconds: 30
-    adapter:
-      type: mdp
-      lpSource: PARTY
-      lpRole: 35
-      lpMap: "BANKA.LDN=BankA, BANKB.LDN=BankB"   # provider ids from MDP -> lp names below
-      quoteValidityMs: 2000
-      firmConditions: A
-      quoteSizes: 1m, 5m, 10m
-      quietLpMs: 30000
-      forwardsVia: RFS          # QuoteRequest per tenor and amount (MD: market data like spot)
-      forwardSizes: 1m, 5m
-      rfsSilenceMs: 10000
-      rfsRetryMs: 1000
-      pointsUnit: RATE
-      username: FLASHMD
-      passwordRef: env:Mdp_FIX_PASSWORD
-    sizeMultiplier: 1
-    sources:
-      - name: MDP:BankA
-        lp: BankA
-        lpSlot: 1
-        lpId: 7
-        liquidity: FULL_AMOUNT
-        firmness: LAST_LOOK
-        priority: 5
-        staleAfterMs: 3000
-      - name: MDP:BankB
-        lp: BankB
-        lpSlot: 2
-        lpId: 8
-        liquidity: FULL_AMOUNT
-        firmness: LAST_LOOK
-        priority: 5
-        staleAfterMs: 3000
-
 normaliser:
   heartbeatIntervalMs: 100
   offMarketBps: 100

@@ -4,7 +4,6 @@ import com.flash.md.adapter.VenueAdapter;
 import com.flash.md.adapter.VenueConfig;
 import com.flash.md.adapter.VenueConfigs;
 import com.flash.md.adapter.clob.ClobAdapter;
-import com.flash.md.adapter.mdp.MdpAdapter;
 import com.flash.md.sim.SimAdapter;
 
 import java.util.Map;
@@ -22,8 +21,7 @@ public final class AdapterFactory {
     public static AdapterFactory standard() {
         return new AdapterFactory()
                 .register("sim", SimAdapter::new)
-                .register("clob", ClobAdapter::new)
-                .register("mdp", MdpAdapter::new);
+                .register("clob", ClobAdapter::new);
     }
 
     public AdapterFactory register(String type, Function<VenueConfig, VenueAdapter> ctor) {

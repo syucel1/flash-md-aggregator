@@ -24,12 +24,12 @@ The aggregator connects to every FX venue the platform has an account with: FIX 
 
 ## Building the HTML and PDF
 
-The Markdown files are the source of truth. GitHub renders them directly, Mermaid diagrams included. The generated outputs are committed so people can read them without a toolchain:
+The Markdown files are the source of truth and GitHub renders them directly, diagrams included. An HTML site and a combined PDF can be built locally. They are not committed:
 
-- `docs/site/index.html`: static, self-contained HTML site (diagrams pre-rendered to SVG)
-- `docs/pdf/flash-md-aggregator-design.pdf`: all documents combined into one PDF
+- `docs/site/index.html`: static HTML site
+- `docs/pdf/flash-md-aggregator-design.pdf`: all documents in one PDF
 
-To regenerate:
+To build them:
 
 ```bash
 pip install playwright && playwright install chromium   # once
