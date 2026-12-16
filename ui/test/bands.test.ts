@@ -14,8 +14,8 @@ const msg: ViewsMsg = {
       size: 1_000_000,
       sweep: { bid: fill("1.084950", 1e6), ask: fill("1.085000", 1e6) },
       fa: {
-        bid: { px: "1.084940", src: "LSEG", px2: null, src2: null },
-        ask: { px: "1.085010", src: "360T:BankA", px2: "1.085020", src2: "LSEG" },
+        bid: { px: "1.084940", src: "CLOB", px2: null, src2: null },
+        ask: { px: "1.085010", src: "MDP:BankA", px2: "1.085020", src2: "CLOB" },
       },
       combined: { bid: fill("1.084950", 1e6), ask: fill("1.085000", 1e6) },
     },
@@ -44,10 +44,10 @@ test("sweep rows: spread only when both sides fill", () => {
 
 test("full amount rows name the LP", () => {
   const rows = bandRows(msg, "fa");
-  assert.equal(rows[0]?.ask.note, "360T:BankA");
+  assert.equal(rows[0]?.ask.note, "MDP:BankA");
   assert.equal(rows[0]?.spread, "0.7");
   assert.equal(rows[1]?.bid.px, null);
-  assert.equal(runnerUp(msg.bands[0]!, "ask"), "2nd 1.085020 LSEG");
+  assert.equal(runnerUp(msg.bands[0]!, "ask"), "2nd 1.085020 CLOB");
   assert.equal(runnerUp(msg.bands[0]!, "bid"), null);
 });
 

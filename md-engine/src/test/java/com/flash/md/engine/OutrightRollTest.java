@@ -20,10 +20,10 @@ class OutrightRollTest {
 
     private static EngineFixture withForwards(OutrightRoll policy) {
         EngineFixture f = new EngineFixture(new EngineConfig(1).snapshotIntervalMillis(60_000).outrightRoll(policy));
-        f.snapshot(EngineFixture.LSEG, EngineFixture.SPOT, new long[][] {{1_085_000, 2_000_000}},
+        f.snapshot(EngineFixture.CLOB, EngineFixture.SPOT, new long[][] {{1_085_000, 2_000_000}},
                 new long[][] {{1_085_050, 1_000_000}});
-        f.ladder(EngineFixture.LSEG, ONE_WEEK, 1, 0, BIDS, ASKS);
-        f.ladder(EngineFixture.LSEG, TOM, 2, 0, BIDS, ASKS);
+        f.ladder(EngineFixture.CLOB, ONE_WEEK, 1, 0, BIDS, ASKS);
+        f.ladder(EngineFixture.CLOB, TOM, 2, 0, BIDS, ASKS);
         f.out();
         return f;
     }
@@ -87,7 +87,7 @@ class OutrightRollTest {
         EngineFixture f = withForwards(OutrightRoll.CLEAR);
         f.roll(20261202, 20261203);
         f.out();
-        f.ladder(EngineFixture.LSEG, ONE_WEEK, 3, 0, BIDS, ASKS);
+        f.ladder(EngineFixture.CLOB, ONE_WEEK, 3, 0, BIDS, ASKS);
         AggBook b = lastFor(f.out(), ONE_WEEK);
         assertEquals(1, b.bids().levelCount());
         assertEquals(1_085_250, b.bestBid());

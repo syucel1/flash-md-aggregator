@@ -16,9 +16,9 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.flash.md.engine.EngineFixture.CBOE;
+import static com.flash.md.engine.EngineFixture.ECN;
 import static com.flash.md.engine.EngineFixture.EURUSD;
-import static com.flash.md.engine.EngineFixture.LSEG;
+import static com.flash.md.engine.EngineFixture.CLOB;
 import static com.flash.md.engine.EngineFixture.SPOT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -53,8 +53,8 @@ class EngineOpsTest {
     }
 
     private static void book(EngineFixture f) {
-        f.snapshot(LSEG, SPOT, new long[][] {{1_053_120, 2_000_000}}, new long[][] {{1_053_130, 1_000_000}});
-        f.snapshot(CBOE, SPOT, new long[][] {{1_053_120, 1_000_000}}, new long[][] {{1_053_140, 2_000_000}});
+        f.snapshot(CLOB, SPOT, new long[][] {{1_053_120, 2_000_000}}, new long[][] {{1_053_130, 1_000_000}});
+        f.snapshot(ECN, SPOT, new long[][] {{1_053_120, 1_000_000}}, new long[][] {{1_053_140, 2_000_000}});
     }
 
     @Test
@@ -64,13 +64,13 @@ class EngineOpsTest {
         book(f);
         f.out();
         InstrumentStatus s = new InstrumentStatus();
-        s.header().venueId(1).sourceId(LSEG).instrument(SPOT).tsRecv(f.time).tsNorm(f.time).flags(EventFlags.LAST_IN_BATCH);
+        s.header().venueId(1).sourceId(CLOB).instrument(SPOT).tsRecv(f.time).tsNorm(f.time).flags(EventFlags.LAST_IN_BATCH);
         s.state(InstrumentState.HALTED);
         f.shard.onMessage(s);
         AggBook u = f.out().get(0);
         assertTrue((u.flags() & AggBook.FLAG_HALTED) != 0);
         assertEquals(3_000_000, u.bids().rawQty(0));
-        assertEquals(1_000_000, u.bids().effectiveQty(0), "LSEG halted: only CBOE is dealable");
+        assertEquals(1_000_000, u.bids().effectiveQty(0), "CLOB halted: only ECN is dealable");
         assertEquals(1_000_000, FilterProfile.EFFECTIVE.levelQty(u.bids(), 0));
         assertEquals(3_000_000, FilterProfile.DISPLAY.levelQty(u.bids(), 0));
         assertEquals(List.of("halted"), r.events);
@@ -81,13 +81,13 @@ class EngineOpsTest {
         Recorder r = new Recorder();
         EngineFixture f = new EngineFixture(new EngineConfig(1).snapshotIntervalMillis(60_000).crossAlertMillis(300).listener(r));
         book(f);
-        f.delta(CBOE, SPOT, BookAction.NEW, Side.BID, 1_053_135, 1_000_000, true);
+        f.delta(ECN, SPOT, BookAction.NEW, Side.BID, 1_053_135, 1_000_000, true);
         f.heartbeatAfter(100);
         assertTrue(r.events.isEmpty(), "crossed for a moment is normal");
         f.heartbeatAfter(300);
         f.heartbeatAfter(300);
         assertEquals(List.of("crossed 1053135>1053130"), r.events);
-        f.delta(CBOE, SPOT, BookAction.DELETE, Side.BID, 1_053_135, 0, true);
+        f.delta(ECN, SPOT, BookAction.DELETE, Side.BID, 1_053_135, 0, true);
         assertEquals(List.of("crossed 1053135>1053130", "uncrossed"), r.events);
         assertEquals(1, f.shard.stats().crossedAlerts());
     }
@@ -97,10 +97,10 @@ class EngineOpsTest {
         Recorder r = new Recorder();
         EngineFixture f = new EngineFixture(new EngineConfig(1).snapshotIntervalMillis(60_000).listener(r));
         book(f);
-        f.status(LSEG, SourceState.RECOVERING);
+        f.status(CLOB, SourceState.RECOVERING);
         f.heartbeatAfter(2_500);
         assertTrue(r.events.contains("state UP->RECOVERING"), r.events.toString());
-        assertTrue(r.events.contains("state UP->STALE"), "CBOE went quiet: " + r.events);
+        assertTrue(r.events.contains("state UP->STALE"), "ECN went quiet: " + r.events);
     }
 
     @Test

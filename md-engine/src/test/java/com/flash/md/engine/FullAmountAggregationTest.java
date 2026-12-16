@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.flash.md.engine.EngineFixture.CBOE;
-import static com.flash.md.engine.EngineFixture.LSEG;
+import static com.flash.md.engine.EngineFixture.ECN;
+import static com.flash.md.engine.EngineFixture.CLOB;
 import static com.flash.md.engine.EngineFixture.SPOT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -23,29 +23,29 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Full amount ladders and duplicate LPs, built around the worked example in design doc 03 §9:
- * EUR/USD offers from two CLOBs plus BankA streaming through 360T and directly.
+ * EUR/USD offers from two CLOBs plus BankA streaming through MDP and directly.
  */
 class FullAmountAggregationTest {
 
-    private static final int T360_BANKA = SourceIds.of(3, 1);
+    private static final int Mdp_BANKA = SourceIds.of(3, 1);
     private static final int BANKA_DIRECT = SourceIds.venueOnly(4);
     private static final int BANKA_LP = 7;
     private static final long[][] NONE = new long[0][];
 
     private static SourceRegistry registry() {
         return new SourceRegistry()
-                .add(new SourceInfo(LSEG, "LSEG", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
-                .add(new SourceInfo(CBOE, "CBOEFX", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 5, 2_000))
-                .add(new SourceInfo(T360_BANKA, "360T:BankA", BANKA_LP, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000))
+                .add(new SourceInfo(CLOB, "CLOB", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
+                .add(new SourceInfo(ECN, "ECN", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 5, 2_000))
+                .add(new SourceInfo(Mdp_BANKA, "MDP:BankA", BANKA_LP, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000))
                 .add(new SourceInfo(BANKA_DIRECT, "BankA", BANKA_LP, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000));
     }
 
     /** The doc 03 §9 market, offers only; returns the aggregated ask side as finally published. */
     private static AggSide workedExample(EngineConfig config) {
         EngineFixture f = new EngineFixture(config, registry());
-        f.snapshot(LSEG, SPOT, NONE, new long[][] {{1_053_150, 2_000_000}, {1_053_160, 3_000_000}});
-        f.snapshot(CBOE, SPOT, NONE, new long[][] {{1_053_150, 1_000_000}});
-        f.ladder(T360_BANKA, SPOT, 1, 0, NONE, new long[][] {{1_000_000, 1_053_150}, {5_000_000, 1_053_170}});
+        f.snapshot(CLOB, SPOT, NONE, new long[][] {{1_053_150, 2_000_000}, {1_053_160, 3_000_000}});
+        f.snapshot(ECN, SPOT, NONE, new long[][] {{1_053_150, 1_000_000}});
+        f.ladder(Mdp_BANKA, SPOT, 1, 0, NONE, new long[][] {{1_000_000, 1_053_150}, {5_000_000, 1_053_170}});
         f.ladder(BANKA_DIRECT, SPOT, 2, 0, NONE, new long[][] {{1_000_000, 1_053_150}, {5_000_000, 1_053_160}, {10_000_000, 1_053_180}});
         f.out();
         // force a full picture: a snapshot cycle publishes every level
@@ -88,8 +88,8 @@ class FullAmountAggregationTest {
         int dups = 0;
         int level17 = 2;
         for (int c = asks.contribStart(level17); c < asks.contribStart(level17) + asks.contribCount(level17); c++) {
-            assertEquals(T360_BANKA, asks.cSourceId(c));
-            assertTrue(LiquidityAttrs.isDuplicate(asks.cAttrs(c)), "360T:BankA 5m at .17 adds nothing: LP 7 is already at 5m");
+            assertEquals(Mdp_BANKA, asks.cSourceId(c));
+            assertTrue(LiquidityAttrs.isDuplicate(asks.cAttrs(c)), "MDP:BankA 5m at .17 adds nothing: LP 7 is already at 5m");
             assertEquals(0, asks.cEffQty(c));
             dups++;
         }
@@ -112,7 +112,7 @@ class FullAmountAggregationTest {
     @Test
     void preferPolicyCountsOnlyThePreferredVenue() {
         AggSide via360 = workedExample(cfg().preferVenue(BANKA_LP, 3));
-        assertEquals(List.of(4_000_000L, 3_000_000L, 4_000_000L, 0L), boxed(column(via360, true)), "only the 360T stream counts");
+        assertEquals(List.of(4_000_000L, 3_000_000L, 4_000_000L, 0L), boxed(column(via360, true)), "only the MDP stream counts");
         AggSide direct = workedExample(cfg().preferVenue(BANKA_LP, 4));
         assertEquals(List.of(4_000_000L, 7_000_000L, 0L, 5_000_000L), boxed(column(direct, true)));
     }
@@ -150,8 +150,8 @@ class FullAmountAggregationTest {
     @Test
     void staleGroupMemberIsNotADuplicate() {
         EngineFixture f = new EngineFixture(cfg(), registry());
-        f.ladder(T360_BANKA, SPOT, 1, 0, NONE, new long[][] {{1_000_000, 1_053_150}});
-        f.heartbeatAfter(2_500); // 360T:BankA goes stale
+        f.ladder(Mdp_BANKA, SPOT, 1, 0, NONE, new long[][] {{1_000_000, 1_053_150}});
+        f.heartbeatAfter(2_500); // MDP:BankA goes stale
         f.ladder(BANKA_DIRECT, SPOT, 2, 0, NONE, new long[][] {{1_000_000, 1_053_150}});
         List<AggBook> out = f.out();
         AggSide asks = out.get(out.size() - 1).asks();

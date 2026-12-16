@@ -16,7 +16,7 @@ class RfsStreamsTest {
     private static final RfsStreamKey ONE_M_5M = new RfsStreamKey("EUR/USD", "1M", 5_000_000);
 
     private static RfsStreams streams(long lifetime, long lead) {
-        return new RfsStreams("360T", new RfsStreams.Timings(lifetime, lead, 10 * S, S, 8 * S));
+        return new RfsStreams("MDP", new RfsStreams.Timings(lifetime, lead, 10 * S, S, 8 * S));
     }
 
     private static String reqIdOf(List<RfsStreams.Action> actions, RfsStreamKey key) {
@@ -35,7 +35,7 @@ class RfsStreamsTest {
         List<RfsStreams.Action> first = s.due(0);
         assertEquals(2, first.size());
         String id = reqIdOf(first, ONE_M_1M);
-        assertTrue(id.startsWith("360T-rfs-"));
+        assertTrue(id.startsWith("MDP-rfs-"));
         assertEquals(ONE_M_1M, s.keyOf(id));
         assertEquals(RfsStreams.State.PENDING, s.state(ONE_M_1M));
         assertTrue(s.due(S).isEmpty(), "nothing to do while pending");

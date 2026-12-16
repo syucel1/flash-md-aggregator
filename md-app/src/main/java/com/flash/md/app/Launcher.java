@@ -10,7 +10,7 @@ import java.util.Map;
  * <pre>
  *   md-app normaliser --config config/md-aggregator.yaml
  *   md-app engine     --config config/md-aggregator.yaml --shard 0
- *   md-app adapter    --config config/md-aggregator.yaml --venue LSEG
+ *   md-app adapter    --config config/md-aggregator.yaml --venue CLOB
  *   md-app gateway    --config config/md-aggregator.yaml        # browser UI + WebSocket
  *   md-app replicate  --config config/md-aggregator.yaml --role source|sink
  *   md-app devstack   --config config/md-aggregator.yaml        # sim venue + adapter + normaliser + engine

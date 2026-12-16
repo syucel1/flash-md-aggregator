@@ -20,7 +20,7 @@ import java.util.Map;
  * calendars: classpath            # or a directory of CCY.txt files
  * venues:
  *   - id: 1
- *     name: LSEG
+ *     name: CLOB
  *     symbolFormat: SLASH         # SLASH (EUR/USD) or PLAIN (EURUSD)
  *     sizeMultiplier: 1
  *     symbols:                    # explicit mappings where the venue is creative

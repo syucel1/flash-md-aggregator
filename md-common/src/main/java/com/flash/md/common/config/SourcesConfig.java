@@ -18,11 +18,11 @@ import java.util.List;
  * <pre>
  * venues:
  *   - id: 2
- *     name: 360T
+ *     name: MDP
  *     symbolFormat: PLAIN        # read by the normaliser
  *     sizeMultiplier: 1000000    # read by the normaliser
  *     sources:
- *       - name: 360T:BankA
+ *       - name: MDP:BankA
  *         lp: BankA              # LP name as the venue sends it, omit for the venue itself
  *         lpSlot: 1
  *         lpId: 7                # same bank on another venue = same lpId

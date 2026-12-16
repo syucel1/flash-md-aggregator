@@ -29,9 +29,9 @@ class EngineViewsTest {
 
     private static EngineFixture fixture(SizeBands bands) {
         SourceRegistry sources = new SourceRegistry()
-                .add(new SourceInfo(EngineFixture.LSEG, "LSEG", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
-                .add(new SourceInfo(EngineFixture.CBOE, "CBOEFX", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 5, 2_000))
-                .add(new SourceInfo(BANK_A, "360T:BankA", 7, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000));
+                .add(new SourceInfo(EngineFixture.CLOB, "CLOB", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
+                .add(new SourceInfo(EngineFixture.ECN, "ECN", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 5, 2_000))
+                .add(new SourceInfo(BANK_A, "MDP:BankA", 7, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000));
         return new EngineFixture(new EngineConfig(1).snapshotIntervalMillis(500).sizeBands(bands), sources);
     }
 
@@ -50,7 +50,7 @@ class EngineViewsTest {
     }
 
     private static void market(EngineFixture f) {
-        f.snapshot(EngineFixture.LSEG, EngineFixture.SPOT, new long[][] {{1_053_120, 2 * M}}, new long[][] {{1_053_150, 2 * M},
+        f.snapshot(EngineFixture.CLOB, EngineFixture.SPOT, new long[][] {{1_053_120, 2 * M}}, new long[][] {{1_053_150, 2 * M},
             {1_053_160, 3 * M}});
         f.ladder(BANK_A, EngineFixture.SPOT, 1, 0, new long[][] {{M, 1_053_125}, {5 * M, 1_053_110}},
                 new long[][] {{M, 1_053_150}, {5 * M, 1_053_160}});
@@ -77,13 +77,13 @@ class EngineViewsTest {
         assertEquals(BANK_A, last.faSource(1, 1));
         assertTrue(last.combinedVwap(1, 1) <= last.sweepVwap(1, 1));
         assertTrue(last.allocationCount() > 0);
-        // bid 1m: BankA's 1m rung at 125 beats LSEG 120
+        // bid 1m: BankA's 1m rung at 125 beats CLOB 120
         assertEquals(1_053_125, last.combinedVwap(0, 0));
         assertEquals(Prices.NULL, last.sweepVwap(1, 0), "only 2m sweepable bid: 5m can't be filled");
 
         int before = v.size();
-        // same LSEG snapshot again: book state identical, views unchanged -> nothing new
-        f.snapshot(EngineFixture.LSEG, EngineFixture.SPOT, new long[][] {{1_053_120, 2 * M}}, new long[][] {{1_053_150, 2 * M},
+        // same CLOB snapshot again: book state identical, views unchanged -> nothing new
+        f.snapshot(EngineFixture.CLOB, EngineFixture.SPOT, new long[][] {{1_053_120, 2 * M}}, new long[][] {{1_053_150, 2 * M},
             {1_053_160, 3 * M}});
         assertEquals(before, views(f).size());
 

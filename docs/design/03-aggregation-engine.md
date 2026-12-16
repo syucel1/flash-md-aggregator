@@ -191,18 +191,18 @@ Each contribution has an **eligibility mask**. Views run under a **filter profil
 
 | Source | Type | Data |
 |---|---|---|
-| LSEG | Sweepable, firm | 2m @ 1.05315, 3m @ 1.05316 |
-| CboeFX | Sweepable, firm | 1m @ 1.05315 |
-| 360T:BankA | FA, LL, LpId=7 | 1m @ .05315, 5m @ .05317 |
+| CLOB | Sweepable, firm | 2m @ 1.05315, 3m @ 1.05316 |
+| ECN | Sweepable, firm | 1m @ 1.05315 |
+| MDP:BankA | FA, LL, LpId=7 | 1m @ .05315, 5m @ .05317 |
 | BankA direct | FA, LL, LpId=7 | 1m @ .05315, 5m @ .05316, 10m @ .05318 |
 
 Aggregated offers (`EFFECTIVE` profile, duplicate policy `MAX` for LpId 7):
 
 | Price | Raw | Effective | Composition (ranked) |
 |---|---|---|---|
-| 1.05315 | 5m | 4m | LSEG 2m · CboeFX 1m · BankA 1m · 360T:BankA 1m *(dup, eff 0)* |
-| 1.05316 | 8m | 7m | LSEG 3m · BankA 5m (eff +4) |
-| 1.05317 | 5m | 0m | 360T:BankA 5m *(dup: LP 7 cumulative already 5m)* |
+| 1.05315 | 5m | 4m | CLOB 2m · ECN 1m · BankA 1m · MDP:BankA 1m *(dup, eff 0)* |
+| 1.05316 | 8m | 7m | CLOB 3m · BankA 5m (eff +4) |
+| 1.05317 | 5m | 0m | MDP:BankA 5m *(dup: LP 7 cumulative already 5m)* |
 | 1.05318 | 10m | 5m | BankA 10m (eff +5) |
 
 Cumulative effective is 4 → 11 → 11 → 16m. That matches what is actually dealable: 6m sweepable, plus at most one 10m ticket from LP 7. A naive sum would claim 28m.

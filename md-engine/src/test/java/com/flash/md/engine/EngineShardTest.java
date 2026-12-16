@@ -11,9 +11,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static com.flash.md.engine.EngineFixture.CBOE;
+import static com.flash.md.engine.EngineFixture.ECN;
 import static com.flash.md.engine.EngineFixture.EURUSD;
-import static com.flash.md.engine.EngineFixture.LSEG;
+import static com.flash.md.engine.EngineFixture.CLOB;
 import static com.flash.md.engine.EngineFixture.SPOT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,9 +23,9 @@ class EngineShardTest {
     private final EngineFixture f = new EngineFixture();
 
     private void twoSources() {
-        f.snapshot(LSEG, SPOT, new long[][] {{1_053_120, 2_000_000}, {1_053_110, 5_000_000}},
+        f.snapshot(CLOB, SPOT, new long[][] {{1_053_120, 2_000_000}, {1_053_110, 5_000_000}},
                 new long[][] {{1_053_130, 1_000_000}, {1_053_140, 3_000_000}});
-        f.snapshot(CBOE, SPOT, new long[][] {{1_053_120, 1_000_000}},
+        f.snapshot(ECN, SPOT, new long[][] {{1_053_120, 1_000_000}},
                 new long[][] {{1_053_140, 2_000_000}});
     }
 
@@ -39,14 +39,14 @@ class EngineShardTest {
         assertEquals(1_053_130, last.bestAsk());
 
         AggSide bids = last.bids();
-        assertEquals(1, bids.levelCount(), "only the 1.05312 bid level changed with CBOE's snapshot");
+        assertEquals(1, bids.levelCount(), "only the 1.05312 bid level changed with ECN's snapshot");
         assertEquals(3_000_000, bids.rawQty(0));
         assertEquals(3_000_000, bids.effectiveQty(0));
         assertEquals(2, bids.contribCount(0));
-        // LSEG has priority 10 > CBOE 5, so it ranks first
-        assertEquals(LSEG, bids.cSourceId(bids.contribStart(0)));
+        // CLOB has priority 10 > ECN 5, so it ranks first
+        assertEquals(CLOB, bids.cSourceId(bids.contribStart(0)));
         assertEquals(2_000_000, bids.cQty(bids.contribStart(0)));
-        assertEquals(CBOE, bids.cSourceId(bids.contribStart(0) + 1));
+        assertEquals(ECN, bids.cSourceId(bids.contribStart(0) + 1));
         assertEquals(0, bids.cRank(bids.contribStart(0)));
         assertEquals(1, bids.cRank(bids.contribStart(0) + 1));
     }
@@ -55,7 +55,7 @@ class EngineShardTest {
     void onlyChangedLevelsArePublished() {
         twoSources();
         f.out();
-        f.delta(CBOE, SPOT, BookAction.CHANGE, Side.ASK, 1_053_140, 4_000_000, true);
+        f.delta(ECN, SPOT, BookAction.CHANGE, Side.ASK, 1_053_140, 4_000_000, true);
         List<AggBook> out = f.out();
         assertEquals(1, out.size());
         AggBook u = out.get(0);
@@ -63,14 +63,14 @@ class EngineShardTest {
         assertEquals(1, u.asks().levelCount());
         assertEquals(1_053_140, u.asks().price(0));
         assertEquals(7_000_000, u.asks().rawQty(0));
-        assertEquals(CBOE, u.triggerSourceId());
+        assertEquals(ECN, u.triggerSourceId());
     }
 
     @Test
     void removedLevelsArePublishedWithZeroQty() {
         twoSources();
         f.out();
-        f.delta(LSEG, SPOT, BookAction.DELETE, Side.BID, 1_053_110, 0, true);
+        f.delta(CLOB, SPOT, BookAction.DELETE, Side.BID, 1_053_110, 0, true);
         AggBook u = f.out().get(0);
         assertEquals(1, u.bids().levelCount());
         assertEquals(1_053_110, u.bids().price(0));
@@ -82,10 +82,10 @@ class EngineShardTest {
     void nothingIsPublishedUntilTheEndOfAVenueBatch() {
         twoSources();
         f.out();
-        f.delta(LSEG, SPOT, BookAction.CHANGE, Side.BID, 1_053_120, 3_000_000, false);
-        f.delta(LSEG, SPOT, BookAction.CHANGE, Side.BID, 1_053_110, 6_000_000, false);
+        f.delta(CLOB, SPOT, BookAction.CHANGE, Side.BID, 1_053_120, 3_000_000, false);
+        f.delta(CLOB, SPOT, BookAction.CHANGE, Side.BID, 1_053_110, 6_000_000, false);
         assertEquals(0, f.out().size(), "half applied venue message must not be visible");
-        f.delta(LSEG, SPOT, BookAction.NEW, Side.ASK, 1_053_150, 1_000_000, true);
+        f.delta(CLOB, SPOT, BookAction.NEW, Side.ASK, 1_053_150, 1_000_000, true);
         List<AggBook> out = f.out();
         assertEquals(1, out.size());
         assertEquals(2, out.get(0).bids().levelCount());
@@ -105,10 +105,10 @@ class EngineShardTest {
         assertTrue((u.flags() & AggBook.FLAG_STATE_CHANGE) != 0);
         assertEquals(3_000_000, u.bids().rawQty(0), "stale liquidity still displayed");
         assertEquals(0, u.bids().effectiveQty(0), "but not effective");
-        assertEquals(SourceState.STALE, f.shard.sourceState(SPOT, LSEG));
+        assertEquals(SourceState.STALE, f.shard.sourceState(SPOT, CLOB));
 
-        f.delta(LSEG, SPOT, BookAction.CHANGE, Side.BID, 1_053_120, 2_000_000, true);
-        assertEquals(SourceState.UP, f.shard.sourceState(SPOT, LSEG));
+        f.delta(CLOB, SPOT, BookAction.CHANGE, Side.BID, 1_053_120, 2_000_000, true);
+        assertEquals(SourceState.UP, f.shard.sourceState(SPOT, CLOB));
         assertEquals(2, f.shard.stats().staleTransitions());
     }
 
@@ -116,14 +116,14 @@ class EngineShardTest {
     void recoveringSourceIsHiddenUntilAFreshSnapshot() {
         twoSources();
         f.out();
-        f.status(LSEG, SourceState.RECOVERING);
+        f.status(CLOB, SourceState.RECOVERING);
         AggBook u = f.out().get(0);
         assertEquals(1_053_120, u.bids().price(0));
-        assertEquals(1_000_000, u.bids().rawQty(0), "only CBOE left at 1.05312");
-        f.status(LSEG, SourceState.UP);
+        assertEquals(1_000_000, u.bids().rawQty(0), "only ECN left at 1.05312");
+        f.status(CLOB, SourceState.UP);
         AggBook stillHidden = f.out().get(0);
         assertEquals(0, stillHidden.bids().levelCount(), "UP without a new snapshot shows nothing new");
-        f.snapshot(LSEG, SPOT, new long[][] {{1_053_120, 9_000_000}}, new long[][] {{1_053_130, 1_000_000}});
+        f.snapshot(CLOB, SPOT, new long[][] {{1_053_120, 9_000_000}}, new long[][] {{1_053_130, 1_000_000}});
         AggBook back = f.out().get(0);
         assertEquals(10_000_000, back.bids().rawQty(0));
     }
@@ -131,7 +131,7 @@ class EngineShardTest {
     @Test
     void crossedBooksAreFlaggedNotFixed() {
         twoSources();
-        f.delta(CBOE, SPOT, BookAction.NEW, Side.BID, 1_053_135, 1_000_000, true);
+        f.delta(ECN, SPOT, BookAction.NEW, Side.BID, 1_053_135, 1_000_000, true);
         List<AggBook> out = f.out();
         AggBook u = out.get(out.size() - 1);
         assertTrue(u.isCrossed());
@@ -144,25 +144,25 @@ class EngineShardTest {
         twoSources();
         f.out();
         long rolled = InstrumentKey.spot(EURUSD, 20261207);
-        f.delta(LSEG, rolled, BookAction.CHANGE, Side.BID, 1_053_120, 4_000_000, true);
+        f.delta(CLOB, rolled, BookAction.CHANGE, Side.BID, 1_053_120, 4_000_000, true);
         assertEquals(1, f.shard.stats().spotRekeys());
         List<AggBook> out = f.out();
-        boolean newHasFullLsegBook = false;
+        boolean newHasFullClobBook = false;
         for (AggBook b : out) {
             if (b.instrument() == rolled) {
                 // the delta applied on top of the moved book: 1.05311 is still there
-                newHasFullLsegBook = b.bids().levelCount() == 2;
+                newHasFullClobBook = b.bids().levelCount() == 2;
             }
         }
-        assertTrue(newHasFullLsegBook, "moved book keeps its levels");
-        f.delta(LSEG, SPOT, BookAction.CHANGE, Side.BID, 1_053_120, 1, true);
+        assertTrue(newHasFullClobBook, "moved book keeps its levels");
+        f.delta(CLOB, SPOT, BookAction.CHANGE, Side.BID, 1_053_120, 1, true);
         assertEquals(1, f.shard.stats().lateSpotEvents(), "late event on the old date is dropped");
     }
 
     @Test
     void snapshotsArePublishedPeriodicallyAndIndexed() {
         EngineFixture g = new EngineFixture(new EngineConfig(1).snapshotIntervalMillis(500));
-        g.snapshot(LSEG, SPOT, new long[][] {{1_053_120, 2_000_000}}, new long[][] {{1_053_130, 1_000_000}});
+        g.snapshot(CLOB, SPOT, new long[][] {{1_053_120, 2_000_000}}, new long[][] {{1_053_130, 1_000_000}});
         g.out();
         g.heartbeatAfter(600);
         List<AggBook> out = g.out();
@@ -178,9 +178,9 @@ class EngineShardTest {
         EngineFixture a = new EngineFixture();
         EngineFixture b = new EngineFixture();
         for (EngineFixture x : new EngineFixture[] {a, b}) {
-            x.snapshot(CBOE, SPOT, new long[][] {{1_053_120, 1_000_000}}, new long[][] {{1_053_140, 2_000_000}});
-            x.snapshot(LSEG, SPOT, new long[][] {{1_053_120, 2_000_000}}, new long[][] {{1_053_130, 1_000_000}});
-            x.delta(LSEG, SPOT, BookAction.NEW, Side.BID, 1_053_100, 7_000_000, true);
+            x.snapshot(ECN, SPOT, new long[][] {{1_053_120, 1_000_000}}, new long[][] {{1_053_140, 2_000_000}});
+            x.snapshot(CLOB, SPOT, new long[][] {{1_053_120, 2_000_000}}, new long[][] {{1_053_130, 1_000_000}});
+            x.delta(CLOB, SPOT, BookAction.NEW, Side.BID, 1_053_100, 7_000_000, true);
             x.heartbeatAfter(3_000);
         }
         List<byte[]> fa = a.transport.frames(EngineFixture.OUT);

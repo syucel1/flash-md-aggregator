@@ -15,7 +15,7 @@ class VenueConfigsTest {
     private static final String YAML = String.join("\n",
             "venues:",
             "  - id: 1",
-            "    name: LSEG",
+            "    name: CLOB",
             "    symbolFormat: SLASH",
             "    subscribe: [EURUSD, USDJPY, EURUSD.M1]",
             "    forwards:",
@@ -27,9 +27,9 @@ class VenueConfigsTest {
             "      host: fix.example",
             "      port: 4501",
             "      senderCompId: FLASHMD",
-            "      targetCompId: LSEGMATCH",
+            "      targetCompId: CLOBVENUE",
             "    adapter:",
-            "      type: lseg",
+            "      type: clob",
             "      marketDepth: 5",
             "  - id: 2",
             "    name: OTHER",
@@ -41,13 +41,13 @@ class VenueConfigsTest {
 
     @Test
     void connectionAndAdapterProperties() {
-        VenueConfig c = VenueConfigs.from(1, "LSEG", venue(0));
+        VenueConfig c = VenueConfigs.from(1, "CLOB", venue(0));
         assertEquals("fix.example", c.host());
         assertEquals(4501, c.port());
-        assertEquals("LSEGMATCH", c.targetCompId());
+        assertEquals("CLOBVENUE", c.targetCompId());
         assertEquals(30, c.heartbeatSeconds());
         assertEquals(5, c.intProperty("marketDepth", 0));
-        assertEquals("lseg", VenueConfigs.adapterType(c));
+        assertEquals("clob", VenueConfigs.adapterType(c));
     }
 
     @Test

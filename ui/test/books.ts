@@ -28,11 +28,11 @@ export function book(v: number, bids: Level[], asks: Level[], extra: Partial<Boo
   };
 }
 
-/** bids 1.08495 (LSEG 1m, BankA 2m LL) / 1.08490 (LSEG 3m); asks 1.08500 (BankA 2m) / 1.08505 (LSEG 5m) */
+/** bids 1.08495 (CLOB 1m, BankA 2m LL) / 1.08490 (CLOB 3m); asks 1.08500 (BankA 2m) / 1.08505 (CLOB 5m) */
 export function sample(v = 1): BookMsg {
   return book(
     v,
-    [level("1.084950", 3_000_000, ["LSEG", 1_000_000], ["360T:BankA", 2_000_000, "FA,LL"]), level("1.084900", 3_000_000, ["LSEG", 3_000_000])],
-    [level("1.085000", 2_000_000, ["360T:BankA", 2_000_000, "FA,LL"]), level("1.085050", 5_000_000, ["LSEG", 5_000_000])],
+    [level("1.084950", 3_000_000, ["CLOB", 1_000_000], ["MDP:BankA", 2_000_000, "FA,LL"]), level("1.084900", 3_000_000, ["CLOB", 3_000_000])],
+    [level("1.085000", 2_000_000, ["MDP:BankA", 2_000_000, "FA,LL"]), level("1.085050", 5_000_000, ["CLOB", 5_000_000])],
   );
 }

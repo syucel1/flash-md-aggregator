@@ -22,14 +22,14 @@ class SimpleYamlTest {
             "scales: {USDJPY: 4, EURUSD: 6}",
             "venues:",
             "  - id: 1",
-            "    name: LSEG",
+            "    name: CLOB",
             "    sources:",
-            "      - name: LSEG",
+            "      - name: CLOB",
             "        priority: 10",
             "  - id: 2",
-            "    name: 360T",
+            "    name: MDP",
             "    sources:",
-            "    - name: 360T:BankA",
+            "    - name: MDP:BankA",
             "      lp: BankA",
             "engine:",
             "  maxDepth: 20",
@@ -67,7 +67,7 @@ class SimpleYamlTest {
         assertTrue(e.getMessage().contains("tabs"), e.getMessage());
         ConfigNode root = SimpleYaml.parse(DOC);
         e = assertThrows(ConfigException.class, () -> root.get("venues").list().get(1).get("name").asInt());
-        assertEquals("venues[1].name: expected a whole number, got '360T'", e.getMessage());
+        assertEquals("venues[1].name: expected a whole number, got 'MDP'", e.getMessage());
         e = assertThrows(ConfigException.class, () -> root.get("engine").require("shards"));
         assertEquals("engine.shards: required", e.getMessage());
     }

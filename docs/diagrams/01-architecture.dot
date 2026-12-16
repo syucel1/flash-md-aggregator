@@ -6,14 +6,14 @@ digraph G {
   legend [shape=plaintext, style="", label=<<font color="#64748b" point-size="9.5">orange = Chronicle Queue streams (md.*, raw.*), on the same host<br/>grey = FIX over TCP · blue = WebSocket (JSON) · green = TCP replication<br/>prices flow from the venues (top) to the consumers (bottom)</font>>];
 
   subgraph cluster_venues { label=<<b>Liquidity venues</b> (external)>; fontsize=12; style="rounded"; color="#94a3b8"; fontcolor="#475569"; margin=14;
-    LSEG [fillcolor="#f1f5f9", color="#475569", label=<<b>LSEG Matching</b><br/><font point-size="9">central order book (CLOB)<br/>FIX market data · MBP / MBO</font>>];
-    T360 [fillcolor="#f1f5f9", color="#475569", label=<<b>360T</b><br/><font point-size="9">multi-bank streams<br/>FIX · full amount ladders · RFS forwards</font>>];
+    CLOB [fillcolor="#f1f5f9", color="#475569", label=<<b>CLOB venue</b><br/><font point-size="9">central order book (CLOB)<br/>FIX market data · MBP / MBO</font>>];
+    Mdp [fillcolor="#f1f5f9", color="#475569", label=<<b>Multi-dealer platform</b><br/><font point-size="9">multi-bank streams<br/>FIX · full amount ladders · RFS forwards</font>>];
     SIM  [fillcolor="#f1f5f9", color="#475569", label=<<b>Venue simulator</b><br/><font point-size="9">dev / test venue<br/>spot + forward streams</font>>];
   }
 
   subgraph cluster_adapters { label=<<b>Adapter tier</b> (one process per venue)>; fontsize=12; style="rounded"; color="#94a3b8"; fontcolor="#475569"; margin=14;
-    A_LSEG [fillcolor="#eef2ff", color="#6366f1", label=<<b>LSEG adapter</b><br/><font point-size="9">session · subscriptions · gap recovery<br/>silence watchdog</font>>];
-    A_360  [fillcolor="#eef2ff", color="#6366f1", label=<<b>360T adapter</b><br/><font point-size="9">per LP ladders · LP directory<br/>RFS stream lifecycle</font>>];
+    A_CLOB [fillcolor="#eef2ff", color="#6366f1", label=<<b>CLOB adapter</b><br/><font point-size="9">session · subscriptions · gap recovery<br/>silence watchdog</font>>];
+    A_360  [fillcolor="#eef2ff", color="#6366f1", label=<<b>Multi-dealer adapter</b><br/><font point-size="9">per LP ladders · LP directory<br/>RFS stream lifecycle</font>>];
     A_SIM  [fillcolor="#eef2ff", color="#6366f1", label=<<b>Simulator adapter</b><br/><font point-size="9">same SPI as real venues</font>>];
   }
 
@@ -35,23 +35,23 @@ digraph G {
     DR   [fillcolor="#ecfeff", color="#0891b2", label=<<b>Remote / DR hosts</b><br/><font point-size="9">same streams, same bytes<br/>md-client works unchanged</font>>];
   }
 
-  {rank=same; LSEG; T360; SIM}
-  {rank=same; A_LSEG; A_360; A_SIM}
+  {rank=same; CLOB; Mdp; SIM}
+  {rank=same; A_CLOB; A_360; A_SIM}
   {rank=same; ENG; CQ}
   {rank=same; GW; CLI; REPL}
   {rank=same; UI; ALGO; DR}
-  LSEG -> T360 -> SIM [style=invis];
+  CLOB -> Mdp -> SIM [style=invis];
   ALGO -> legend [style=invis, minlen=1];
-  A_LSEG -> A_360 -> A_SIM [style=invis];
+  A_CLOB -> A_360 -> A_SIM [style=invis];
   GW -> CLI -> REPL [style=invis];
   UI -> ALGO -> DR [style=invis];
 
-  LSEG -> A_LSEG [color="#64748b", penwidth=1.6, label=" FIX"];
-  T360 -> A_360 [color="#64748b", penwidth=1.6, label=" FIX (MD + RFS)"];
+  CLOB -> A_CLOB [color="#64748b", penwidth=1.6, label=" FIX"];
+  Mdp -> A_360 [color="#64748b", penwidth=1.6, label=" FIX (MD + RFS)"];
   SIM  -> A_SIM [color="#64748b", penwidth=1.6, label=" FIX"];
 
-  A_LSEG -> NORM [color="#d97706", penwidth=1.8, label="raw.lseg"];
-  A_360  -> NORM [color="#d97706", penwidth=1.8, label="raw.360t"];
+  A_CLOB -> NORM [color="#d97706", penwidth=1.8, label="raw.clob"];
+  A_360  -> NORM [color="#d97706", penwidth=1.8, label="raw.mdp"];
   A_SIM  -> NORM [color="#d97706", penwidth=1.8, label="raw.sim"];
   NORM -> ENG [color="#d97706", penwidth=2.2, label="  md.normalised"];
   CQ -> ENG [color="#d97706", style=dashed, arrowhead=none, label="journals\nevery stream"];

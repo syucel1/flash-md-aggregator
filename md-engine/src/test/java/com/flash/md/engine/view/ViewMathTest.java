@@ -10,9 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Design doc 03 §9 worked example (EUR/USD offers), scale 6. */
 class ViewMathTest {
 
-    private static final int LSEG = 1 << 16;
-    private static final int CBOE = 2 << 16;
-    private static final int T360_BANKA = (3 << 16) | 7;
+    private static final int CLOB = 1 << 16;
+    private static final int ECN = 2 << 16;
+    private static final int Mdp_BANKA = (3 << 16) | 7;
     private static final int BANKA_DIRECT = 4 << 16;
     private static final long LP7 = (1L << 40) | 7;
     private static final long M = 1_000_000;
@@ -21,11 +21,11 @@ class ViewMathTest {
     private static SideLiquidity offers() {
         SideLiquidity l = new SideLiquidity();
         l.clear(Side.ASK);
-        l.addSweep(LSEG, 1_053_150, 2 * M, -10);
-        l.addSweep(LSEG, 1_053_160, 3 * M, -10);
-        l.addSweep(CBOE, 1_053_150, M, -5);
-        l.addRung(LP7, T360_BANKA, M, 1_053_150);
-        l.addRung(LP7, T360_BANKA, 5 * M, 1_053_170);
+        l.addSweep(CLOB, 1_053_150, 2 * M, -10);
+        l.addSweep(CLOB, 1_053_160, 3 * M, -10);
+        l.addSweep(ECN, 1_053_150, M, -5);
+        l.addRung(LP7, Mdp_BANKA, M, 1_053_150);
+        l.addRung(LP7, Mdp_BANKA, 5 * M, 1_053_170);
         l.addRung(LP7, BANKA_DIRECT, M, 1_053_150);
         l.addRung(LP7, BANKA_DIRECT, 5 * M, 1_053_160);
         l.addRung(LP7, BANKA_DIRECT, 10 * M, 1_053_180);
@@ -37,7 +37,7 @@ class ViewMathTest {
     void sweepVwapRoundsAgainstTheBuyer() {
         ViewMath.Fill f = new ViewMath.Fill();
         ViewMath.sweep(offers(), 5 * M, f);
-        // 2m LSEG + 1m Cboe at .05315, 2m LSEG at .05316
+        // 2m CLOB + 1m Ecn at .05315, 2m CLOB at .05316
         assertEquals(1_053_154, f.vwap);
         assertEquals(1_053_160, f.worst);
         assertEquals(5 * M, f.filled);
@@ -59,15 +59,15 @@ class ViewMathTest {
     @Test
     void sweepTieBreakIsPriorityThenSource() {
         SideLiquidity l = offers();
-        assertEquals(LSEG, l.sweepSource[0], "LSEG priority 10 before Cboe 5 at the same price");
-        assertEquals(CBOE, l.sweepSource[1]);
+        assertEquals(CLOB, l.sweepSource[0], "CLOB priority 10 before Ecn 5 at the same price");
+        assertEquals(ECN, l.sweepSource[1]);
     }
 
     @Test
     void fullAmountUsesTheBestMemberOfTheLpGroupAsOneCandidate() {
         ViewMath.FaBest fa = new ViewMath.FaBest();
         ViewMath.fullAmount(offers(), 5 * M, fa);
-        assertEquals(1_053_160, fa.price, "BankA direct beats BankA via 360T at 5m");
+        assertEquals(1_053_160, fa.price, "BankA direct beats BankA via MDP at 5m");
         assertEquals(BANKA_DIRECT, fa.source);
         assertEquals(Prices.NULL, fa.price2, "same LP: not a second candidate");
         ViewMath.fullAmount(offers(), 3 * M, fa);
@@ -92,8 +92,8 @@ class ViewMathTest {
     void combinedGreedyWorkedExample() {
         ViewMath.Combined c = new ViewMath.Combined();
         ViewMath.combined(offers(), 10 * M, c);
-        // sweep 2m LSEG + 1m Cboe @ .05315, BankA 1m @ .05315 -> upgraded later,
-        // sweep 3m LSEG @ .05316, BankA ticket grows to 4m on its 5m rung @ .05316
+        // sweep 2m CLOB + 1m Ecn @ .05315, BankA 1m @ .05315 -> upgraded later,
+        // sweep 3m CLOB @ .05316, BankA ticket grows to 4m on its 5m rung @ .05316
         assertEquals(10 * M, c.fill.filled);
         assertEquals((3 * 1_053_150 + 7 * 1_053_160) / 10, c.fill.vwap);
         assertEquals(1_053_160, c.fill.worst);
@@ -126,9 +126,9 @@ class ViewMathTest {
     void bidSideRoundsDownForTheSeller() {
         SideLiquidity l = new SideLiquidity();
         l.clear(Side.BID);
-        l.addSweep(LSEG, 1_053_140, M, 0);
-        l.addSweep(CBOE, 1_053_130, M, 0);
-        l.addSweep(LSEG, 1_053_110, M, 0);
+        l.addSweep(CLOB, 1_053_140, M, 0);
+        l.addSweep(ECN, 1_053_130, M, 0);
+        l.addSweep(CLOB, 1_053_110, M, 0);
         l.finish();
         assertEquals(1_053_140, l.sweepPx[0], "bids best (highest) first");
         ViewMath.Fill f = new ViewMath.Fill();

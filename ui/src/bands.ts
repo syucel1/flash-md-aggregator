@@ -21,7 +21,7 @@ export const BAND_MODE_LABEL: Record<BandMode, string> = {
 
 export interface BandCell {
   px: string | null;
-  /** who / how: "360T:BankA", "2.5m of 5m", "" */
+  /** who / how: "MDP:BankA", "2.5m of 5m", "" */
   note: string;
   /** the band can't be filled in full on this side */
   partial: boolean;
@@ -71,7 +71,7 @@ function faCell(s: FullAmountSide): BandCell {
   return { px: s.px, note: s.src ?? "", partial: false };
 }
 
-/** Runner up of a full amount band, for the tooltip: "2nd 1.08501 LSEG". */
+/** Runner up of a full amount band, for the tooltip: "2nd 1.08501 CLOB". */
 export function runnerUp(b: ViewBand, side: "bid" | "ask"): string | null {
   const s = b.fa[side];
   if (s.px2 === null) {

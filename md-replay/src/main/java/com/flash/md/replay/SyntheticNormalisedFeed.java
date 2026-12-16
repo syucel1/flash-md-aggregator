@@ -50,9 +50,9 @@ public final class SyntheticNormalisedFeed {
 
     public static SourceRegistry sources() {
         return new SourceRegistry()
-                .add(new SourceInfo(SourceIds.venueOnly(1), "LSEG", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
-                .add(new SourceInfo(SourceIds.venueOnly(2), "CBOEFX", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 5, 2_000))
-                .add(new SourceInfo(SourceIds.venueOnly(3), "LMAX", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 5, 2_000));
+                .add(new SourceInfo(SourceIds.venueOnly(1), "CLOB", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
+                .add(new SourceInfo(SourceIds.venueOnly(2), "ECN", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 5, 2_000))
+                .add(new SourceInfo(SourceIds.venueOnly(3), "ECN2", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 5, 2_000));
     }
 
     /** Writes the whole feed to {@code out}; returns the number of messages written. */

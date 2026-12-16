@@ -17,17 +17,17 @@ import java.util.Set;
  *
  * <pre>
  *   - id: 1
- *     name: LSEG
+ *     name: CLOB
  *     connection:
- *       host: fix.lseg.example
+ *       host: fix.clob.example
  *       port: 4501
  *       senderCompId: FLASHMD
- *       targetCompId: LSEGMATCH
+ *       targetCompId: CLOBVENUE
  *       heartbeatSeconds: 30
  *     adapter:                 # free form, venue specific; strings only
- *       type: lseg
+ *       type: clob
  *       marketDepth: 0
- *       passwordRef: env:LSEG_FIX_PASSWORD
+ *       passwordRef: env:CLOB_FIX_PASSWORD
  * </pre>
  */
 public final class VenueConfigs {

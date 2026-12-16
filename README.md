@@ -11,7 +11,7 @@ EUR/USD wants one answer to "what is the market right now, and who is showing it
 
 This system builds that answer:
 
-1. **Connects to the venues.** One adapter per venue (LSEG Matching, 360T, a simulator for
+1. **Connects to the venues.** One adapter per venue (CLOB venue, MDP, a simulator for
    development) logs in over FIX, subscribes to spot and forward prices and recovers from gaps
    and disconnects on its own.
 2. **Translates everything into one format.** The normaliser turns every venue's messages into
@@ -73,8 +73,8 @@ Chronicle Queue needs a few `--add-opens/--add-exports` flags on Java 17+. They 
 | `md-adapter-api` | venue adapter SPI |
 | `md-adapter-fix-common` | QuickFIX/J glue for FIX venues |
 | `md-adapter-sim` | venue simulator + its adapter |
-| `md-adapter-lseg` | LSEG Matching (CLOB) adapter: MBP / MBO, snapshot recovery, silence watchdog |
-| `md-adapter-360t` | 360T multi-bank adapter: per LP full amount ladders, LP directory |
+| `md-adapter-clob` | CLOB venue adapter: MBP / MBO, snapshot recovery, silence watchdog |
+| `md-adapter-mdp` | Multi-dealer platform adapter: per LP full amount ladders, LP directory |
 | `md-normaliser` | raw venue events -> canonical events |
 | `md-engine` | aggregation engine |
 | `md-replay` | replay tooling, golden tests |
@@ -102,7 +102,7 @@ Or one process per component, as deployed (same jar, different command):
 ```bash
 md-app normaliser --config config/md-aggregator.yaml
 md-app engine     --config config/md-aggregator.yaml --shard 0
-md-app adapter    --config config/md-aggregator.yaml --venue LSEG
+md-app adapter    --config config/md-aggregator.yaml --venue CLOB
 md-app gateway    --config config/md-aggregator.yaml
 md-app replicate  --config config/md-aggregator.yaml --role source   # primary; --role sink on the replica
 ```

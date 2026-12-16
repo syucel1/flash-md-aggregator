@@ -35,7 +35,7 @@ class FramingTest {
 
     @Test
     void streamNames() {
-        assertEquals("raw.lseg", Streams.raw("LSEG"));
+        assertEquals("raw.clob", Streams.raw("CLOB"));
         assertEquals("md.aggregated.s1", Streams.aggregated(1));
         assertThrows(IllegalArgumentException.class, () -> Streams.validate("md/normalised"));
     }

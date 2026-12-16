@@ -46,12 +46,12 @@ test("sweep vwap", () => {
 
 test("source share", () => {
   const share = sourceShare(sample());
-  assert.deepEqual(share.map((s) => s.source), ["LSEG", "360T:BankA"]);
-  const lseg = share[0];
-  assert.equal(lseg?.bidQty, 4_000_000);
-  assert.equal(lseg?.askQty, 5_000_000);
-  // touch: bid level 1m LSEG + 2m BankA, ask level 2m BankA -> LSEG 1/5
-  assert.ok(lseg !== undefined && Math.abs(lseg.topShare - 0.2) < 1e-12);
+  assert.deepEqual(share.map((s) => s.source), ["CLOB", "MDP:BankA"]);
+  const clob = share[0];
+  assert.equal(clob?.bidQty, 4_000_000);
+  assert.equal(clob?.askQty, 5_000_000);
+  // touch: bid level 1m CLOB + 2m BankA, ask level 2m BankA -> CLOB 1/5
+  assert.ok(clob !== undefined && Math.abs(clob.topShare - 0.2) < 1e-12);
   assert.ok(Math.abs((share[1]?.topShare ?? 0) - 0.8) < 1e-12);
   assert.deepEqual(sourceShare(book(1, [level("1.1", 1)], [])), [], "no composition, no shares");
 });

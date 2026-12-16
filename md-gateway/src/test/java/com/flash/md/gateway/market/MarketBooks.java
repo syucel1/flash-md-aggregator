@@ -15,7 +15,7 @@ import java.time.Instant;
 final class MarketBooks {
 
     static final int EURUSD = CcyPair.parse("EURUSD");
-    static final int LSEG = 1 << 16;
+    static final int CLOB = 1 << 16;
     static final int BANKA = (2 << 16) | 1;
     /** Wed 2 Dec 2026, 10:00 UTC: trade date 2026-12-02, spot 2026-12-04. */
     static final long TS = Instant.parse("2026-12-02T10:00:00Z").toEpochMilli() * 1_000_000L;
@@ -32,11 +32,11 @@ final class MarketBooks {
         m.shardId(0).shardSeq(++seq).instrument(instrument).tsAgg(ts);
         if (bid != 0) {
             m.bids().beginLevel(bid, 1_000_000, 1_000_000, 1_000_000, 1_000_000);
-            m.bids().addContribution(LSEG, 1_000_000, 1_000_000, FIRM, 1, 0);
+            m.bids().addContribution(CLOB, 1_000_000, 1_000_000, FIRM, 1, 0);
         }
         if (ask != 0) {
             m.asks().beginLevel(ask, 2_000_000, 2_000_000, 2_000_000, 2_000_000);
-            m.asks().addContribution(LSEG, 1_000_000, 1_000_000, FIRM, 1, 0);
+            m.asks().addContribution(CLOB, 1_000_000, 1_000_000, FIRM, 1, 0);
             m.asks().addContribution(BANKA, 1_000_000, 1_000_000, FIRM, 1, 1);
         }
         return m;
@@ -53,7 +53,7 @@ final class MarketBooks {
         v.header(0, viewSeq, 7, instrument, TS, 0);
         int b = v.addBand(1_000_000);
         v.sweep(b, 0, 1_084_950, 1_084_950, 1_000_000).sweep(b, 1, 1_085_000, 1_085_000, 1_000_000);
-        v.fa(b, 0, 1_084_950, LSEG, com.flash.md.common.Prices.NULL, 0).fa(b, 1, 1_085_000, BANKA, 1_085_010, LSEG);
+        v.fa(b, 0, 1_084_950, CLOB, com.flash.md.common.Prices.NULL, 0).fa(b, 1, 1_085_000, BANKA, 1_085_010, CLOB);
         v.combined(b, 0, 1_084_950, 1_084_950, 1_000_000).combined(b, 1, 1_085_000, 1_085_000, 1_000_000);
         b = v.addBand(5_000_000);
         v.sweep(b, 0, 1_084_930, 1_084_900, 5_000_000).sweep(b, 1, 1_085_010, 1_085_050, 2_500_000);

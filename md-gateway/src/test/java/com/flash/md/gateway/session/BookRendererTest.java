@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BookRendererTest {
 
     private static final int PAIR = CcyPair.parse("EURUSD");
-    private static final int LSEG = 1 << 16;
+    private static final int CLOB = 1 << 16;
     private static final int BANKA = (2 << 16) | 1;
 
     private static AggBookMirror.Book book() {
@@ -37,17 +37,17 @@ class BookRendererTest {
         m.bids().beginLevel(1_084_960, 2_000_000, 2_000_000, 0, 0);
         m.bids().addContribution(BANKA, 2_000_000, 2_000_000, ll, 1, 0);
         m.bids().beginLevel(1_084_950, 4_000_000, 3_000_000, 3_000_000, 3_000_000);
-        m.bids().addContribution(LSEG, 3_000_000, 3_000_000, firm, 1, 0);
-        m.bids().addContribution(LSEG, 1_000_000, 0, dup, 1, 1);
+        m.bids().addContribution(CLOB, 3_000_000, 3_000_000, firm, 1, 0);
+        m.bids().addContribution(CLOB, 1_000_000, 0, dup, 1, 1);
         m.asks().beginLevel(1_085_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000);
-        m.asks().addContribution(LSEG, 1_000_000, 1_000_000, firm, 1, 0);
+        m.asks().addContribution(CLOB, 1_000_000, 1_000_000, firm, 1, 0);
         return new AggBookMirror().apply(m);
     }
 
     private static BookRenderer renderer() {
         SourceRegistry reg = new SourceRegistry()
-                .add(new SourceInfo(LSEG, "LSEG", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
-                .add(new SourceInfo(BANKA, "360T:BankA", 7, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 3_000));
+                .add(new SourceInfo(CLOB, "CLOB", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
+                .add(new SourceInfo(BANKA, "MDP:BankA", 7, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 3_000));
         return new BookRenderer(new SourceNames(reg));
     }
 
@@ -67,10 +67,10 @@ class BookRendererTest {
         Map<String, Object> l1 = (Map<String, Object>) bids.get(1);
         assertEquals(4_000_000L, l1.get("qty"));
         List<Object> c = (List<Object>) l1.get("c");
-        assertEquals(Map.of("s", "LSEG", "q", 1_000_000L, "f", "DUP"), c.get(1));
+        assertEquals(Map.of("s", "CLOB", "q", 1_000_000L, "f", "DUP"), c.get(1));
         Map<String, Object> top = (Map<String, Object>) bids.get(0);
         assertEquals("FA,LL", ((Map<String, Object>) ((List<Object>) top.get("c")).get(0)).get("f"));
-        assertEquals("360T:BankA", ((Map<String, Object>) ((List<Object>) top.get("c")).get(0)).get("s"));
+        assertEquals("MDP:BankA", ((Map<String, Object>) ((List<Object>) top.get("c")).get(0)).get("s"));
     }
 
     @SuppressWarnings("unchecked")
@@ -94,7 +94,7 @@ class BookRendererTest {
         m.shardId(0).shardSeq(1).instrument(InstrumentKey.spot(PAIR, 20261204));
         for (int i = 0; i < 5; i++) {
             m.bids().beginLevel(1_084_000 - i * 10, 1_000_000, 1_000_000, 1_000_000, 1_000_000);
-            m.bids().addContribution(LSEG, 1_000_000, 1_000_000, (byte) 0, 1, 0);
+            m.bids().addContribution(CLOB, 1_000_000, 1_000_000, (byte) 0, 1, 0);
         }
         AggBookMirror.Book b = new AggBookMirror().apply(m);
         Map<String, Object> j = JsonReader.parseObject(renderer().render(b,

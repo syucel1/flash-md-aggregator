@@ -18,11 +18,11 @@ class NormaliserConfigLoaderTest {
             "calendars: classpath",
             "venues:",
             "  - id: 1",
-            "    name: LSEG",
+            "    name: CLOB",
             "    symbols:",
             "      \"EURUSD.SPOT\": EURUSD",
             "  - id: 2",
-            "    name: 360T",
+            "    name: MDP",
             "    symbolFormat: PLAIN",
             "    sizeMultiplier: 1000000",
             "    sources:",
@@ -44,12 +44,12 @@ class NormaliserConfigLoaderTest {
         assertEquals(30, cfg.offMarketBps());
         assertEquals(3, cfg.priceScale(CcyPair.parse("USDJPY")));
         assertEquals(6, cfg.priceScale(CcyPair.parse("EURUSD")));
-        VenueRules lseg = cfg.venue(1);
-        assertEquals(CcyPair.parse("EURUSD"), lseg.symbols().ccyPair("EURUSD.SPOT"));
-        VenueRules t360 = cfg.venue(2);
-        assertEquals(1_000_000, t360.sizeMultiplier());
-        assertEquals(SourceIds.of(2, 1), t360.sourceFor("BankA"));
-        assertEquals("GBPUSD", t360.symbols().venueSymbol(CcyPair.parse("GBPUSD")));
+        VenueRules clob = cfg.venue(1);
+        assertEquals(CcyPair.parse("EURUSD"), clob.symbols().ccyPair("EURUSD.SPOT"));
+        VenueRules mdp = cfg.venue(2);
+        assertEquals(1_000_000, mdp.sizeMultiplier());
+        assertEquals(SourceIds.of(2, 1), mdp.sourceFor("BankA"));
+        assertEquals("GBPUSD", mdp.symbols().venueSymbol(CcyPair.parse("GBPUSD")));
     }
 
     @Test

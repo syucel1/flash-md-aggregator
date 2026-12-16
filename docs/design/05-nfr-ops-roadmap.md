@@ -99,8 +99,8 @@ flash-md-aggregator/
   md-adapter-api/         VenueAdapter SPI, AdapterContext
   md-adapter-fix-common/  QuickFIX/J session glue, MD request helpers
   md-adapter-sim/         simulator venue (acceptor) + its adapter
-  md-adapter-lseg/        LSEG Matching adapter
-  md-adapter-360t/        360T adapter
+  md-adapter-clob/        CLOB venue adapter
+  md-adapter-mdp/        MDP adapter
   md-normaliser/          normaliser pipeline
   md-engine/              source books, aggregated books, views, ranking
   md-client/              Java consumer library for algos / quants
@@ -129,7 +129,7 @@ flowchart LR
 | Phase | Scope | Exit criteria |
 |---|---|---|
 | **0 Foundations** | `md-schema`, `md-common` (incl. tenor calculator), transport API + Chronicle impl, simulator, normaliser, engine for **spot sweepable**, `md-replay` golden tests, CI with perf/alloc gates | Simulator → aggregated spot book, deterministic replay green, engine p99 within budget |
-| **1 Spot end-to-end** | FA ladders and duplicate-LP logic; LSEG + 360T adapters in UAT; GUI gateway; first trader view (spot depth + composition) | Traders validate the spot view against venue GUIs in UAT |
+| **1 Spot end-to-end** | FA ladders and duplicate-LP logic; CLOB + MDP adapters in UAT; GUI gateway; first trader view (spot depth + composition) | Traders validate the spot view against the venues in UAT |
 | **2 Forwards and algos** | Forward subscriptions, outrights, forwards grid; VWAP/FA/combined views; `md-client`; replication to algo host (OQ-3) | Quant team consumes live and replayed data through `md-client` |
 | **3 Production hardening** | DR host and failover runbook; full metrics and alerts; soak and chaos; venue production certification | Go-live readiness review |
 | **4 Evolution** | Aeron migration evaluation (ADR-001 triggers); fee-adjusted views; quality-aware ranking from execution feedback; swaps/NDF; input to the smart order router | Per-item ADRs |
@@ -148,8 +148,8 @@ Each phase is delivered on its own feature branch, named `feature/TRNGMD-<n>_<Su
 | | | 6 | Normaliser, engine for sweepable spot, deterministic replay test |
 | 1 Spot end-to-end (~13K) | `TRNGMD-102_SpotEndToEnd` | 1 | Full-amount ladder book, effective sizes, duplicate-LP policies |
 | | | 2 | Ranking policy, filter profiles, stale/crossed handling, snapshots |
-| | | 3 | LSEG Matching adapter |
-| | | 4 | 360T adapter |
+| | | 3 | CLOB venue adapter |
+| | | 4 | MDP adapter |
 | | | 5 | GUI gateway: WebSocket, conflation, back-pressure, authentication |
 | | | 6 | Trader view: spot depth ladder with composition drill-down |
 | 2 Forwards and algos (~12K) | `TRNGMD-103_ForwardsAndAlgos` | 1 | Forward subscriptions, outright model, tenor resolution, trade-date roll |

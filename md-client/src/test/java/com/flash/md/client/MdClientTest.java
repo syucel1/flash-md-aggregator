@@ -43,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MdClientTest {
 
     private static final int EURUSD = CcyPair.parse("EURUSD");
-    private static final int LSEG = SourceIds.venueOnly(1);
+    private static final int CLOB = SourceIds.venueOnly(1);
     private static final int BANK_A = SourceIds.of(2, 7);
     private static final long M = 1_000_000;
     private static final long MS = 1_000_000L;
@@ -57,8 +57,8 @@ class MdClientTest {
 
     MdClientTest() {
         SourceRegistry sources = new SourceRegistry()
-                .add(new SourceInfo(LSEG, "LSEG", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
-                .add(new SourceInfo(BANK_A, "360T:BankA", 7, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000));
+                .add(new SourceInfo(CLOB, "CLOB", 0, LiquidityType.SWEEPABLE, Firmness.FIRM, 10, 2_000))
+                .add(new SourceInfo(BANK_A, "MDP:BankA", 7, LiquidityType.FULL_AMOUNT, Firmness.LAST_LOOK, 5, 2_000));
         EngineConfig cfg = new EngineConfig(0).snapshotIntervalMillis(500).sizeBands(new SizeBands().fallback(M, 5 * M));
         shard = new EngineShard(cfg, sources, transport.publisher(Streams.aggregated(0)), transport.snapshotIndex(Streams.aggregated(0)));
     }
@@ -71,7 +71,7 @@ class MdClientTest {
 
     private void spot(long bid, long ask) {
         BookSnapshot s = new BookSnapshot();
-        header(s.header(), LSEG, SPOT, LiquidityAttrs.of(LiquidityType.SWEEPABLE, Firmness.FIRM, EntryKind.LEVEL));
+        header(s.header(), CLOB, SPOT, LiquidityAttrs.of(LiquidityType.SWEEPABLE, Firmness.FIRM, EntryKind.LEVEL));
         s.bids().addLevel(bid, 2 * M);
         s.asks().addLevel(ask, 3 * M);
         shard.onMessage(s);

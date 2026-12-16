@@ -2,7 +2,7 @@ package com.flash.md.common;
 
 /**
  * A source is "the liquidity behind a venue": the venue itself for anonymous CLOBs, or one LP's
- * stream on a multi-bank platform (360T:BankA and 360T:BankB are different sources).
+ * stream on a multi-bank platform (MDP:BankA and MDP:BankB are different sources).
  *
  * <p>Packed as {@code venueId << 16 | lpSlot}. lpSlot 0 means "the venue itself".
  */
