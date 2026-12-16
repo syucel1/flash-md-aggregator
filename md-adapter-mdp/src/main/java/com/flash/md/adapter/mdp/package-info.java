@@ -1,7 +1,0 @@
-/**
- * MDP market data adapter. MDP is a multi-bank platform: each bank (LP) streams its own full
- * amount ladder per pair, so a 35=W here is one LP's ladder, not a venue book. The adapter maps
- * provider ids to configured LPs, drops non-firm rungs, and withdraws every live stream when the
- * session drops. Package name can't start with a digit, hence mdp.
- */
-package com.flash.md.adapter.mdp;
