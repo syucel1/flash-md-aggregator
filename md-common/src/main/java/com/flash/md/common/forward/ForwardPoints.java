@@ -8,7 +8,7 @@ import com.flash.md.common.Prices;
 import java.math.RoundingMode;
 
 /**
- * Forward point conventions. Inside the platform points are a price difference in the pair's
+ * Forward point conventions. Inside the aggregator points are a price difference in the pair's
  * own scaled long (outright = spot + points, same scale). Humans and venues talk
  * in pips: EURUSD 1M "+12.35" means +0.001235. This class converts between the two.
  *

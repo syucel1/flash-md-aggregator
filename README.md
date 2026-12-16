@@ -2,6 +2,20 @@
 
 A market data aggregator for FX spot and forwards.
 
+## About this repository
+
+A standalone open-source project under the Apache 2.0 licence. It connects to no real venue: it
+talks to a built-in simulator and to generic FIX 4.4 adapters configured with local example
+values.
+
+- **Created:** 2 December 2026, as a new GitHub repository. Its whole history is here.
+- **2-4 December 2026:** design notes, then the code in three phases. Early commits and branch
+  names carry ids like `TRNGMD-101`: that's just numbering of those phases, made from the
+  project's first working name, "Turing MD".
+- **3 December 2026:** renamed from Turing MD to Flash MD.
+- **16 December 2026:** venue adapters made generic (no real venue names), the design documents
+  and generated PDF / HTML removed, and the remaining phase ids taken out of the code.
+
 ## What it does
 
 In FX there is no single place that has the price. Banks, matching venues and multi-dealer

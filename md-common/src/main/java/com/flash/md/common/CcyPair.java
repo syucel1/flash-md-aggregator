@@ -3,7 +3,7 @@ package com.flash.md.common;
 /**
  * Currency pair packed into an int: {@code base << 16 | quote}, using the ids from {@link Currencies}.
  *
- * <p>Only the market-convention direction is ever used inside the platform (EUR/USD, never
+ * <p>Only the market-convention direction is ever used inside the aggregator (EUR/USD, never
  * USD/EUR). Venues that quote the inverse are flipped by the normaliser.
  */
 public final class CcyPair {

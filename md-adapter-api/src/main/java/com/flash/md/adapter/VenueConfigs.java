@@ -94,7 +94,7 @@ public final class VenueConfigs {
      *   subscribe: [EURUSD, GBPUSD, EURUSD.1M]   # spot, or pair.tenor for a single forward
      *   forwards:                                # pairs x tenors, for venues that stream forwards
      *     pairs: [EURUSD, GBPUSD]
-     *     tenors: SN, 1W, 1M, 3M                 # default: the platform's TenorSet.DEFAULT
+     *     tenors: SN, 1W, 1M, 3M                 # default: TenorSet.DEFAULT
      * </pre>
      * Empty if neither is set.
      */

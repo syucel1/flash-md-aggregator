@@ -45,10 +45,10 @@ class TagValueMessageTest {
 
     @Test
     void nestedPartiesInsideEntries() {
-        TagValueMessage m = TagValueMessage.parse("35=W|268=2|269=0|270=1|453=2|448=LP1|452=35|448=DESK|452=1|269=1|270=2|453=1|448=LP2|452=35|");
+        TagValueMessage m = TagValueMessage.parse("35=W|268=2|269=0|270=1|453=2|448=LP1|452=35|448=TRADER1|452=1|269=1|270=2|453=1|448=LP2|452=35|");
         FixView e0 = m.group(268, 0);
         assertEquals(2, e0.groupCount(453));
-        assertEquals("DESK", e0.group(453, 1).getString(448));
+        assertEquals("TRADER1", e0.group(453, 1).getString(448));
         assertEquals("LP2", m.group(268, 1).group(453, 0).getString(448));
     }
 
